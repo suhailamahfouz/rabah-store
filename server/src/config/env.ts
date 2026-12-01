@@ -1,6 +1,8 @@
 import 'dotenv/config';
 import { z } from 'zod';
 
+const DEFAULT_PRODUCTION_SITE_URL = 'https://rabah-store.onrender.com';
+
 function isSafeOrigin(value: string, production: boolean): boolean {
   try {
     const url = new URL(value);
@@ -80,7 +82,10 @@ if (!parsed.success) {
 export const env = {
   ...parsed.data,
   corsOrigins: [...new Set(parsed.data.CLIENT_ORIGIN.split(',').map((s) => s.trim()).filter(Boolean))],
-  siteUrl: (parsed.data.SITE_URL ?? parsed.data.CLIENT_ORIGIN.split(',').map((s) => s.trim()).find(Boolean) ?? 'http://localhost:4200').replace(/\/$/, ''),
+  siteUrl: (parsed.data.SITE_URL
+    ?? (parsed.data.NODE_ENV === 'production' ? DEFAULT_PRODUCTION_SITE_URL : undefined)
+    ?? parsed.data.CLIENT_ORIGIN.split(',').map((s) => s.trim()).find(Boolean)
+    ?? 'http://localhost:4200').replace(/\/$/, ''),
   isProd: parsed.data.NODE_ENV === 'production',
   cloudinary: parsed.data.CLOUDINARY_CLOUD_NAME
     ? {

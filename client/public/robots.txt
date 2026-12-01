@@ -8,8 +8,6 @@ Disallow: /orders
 Disallow: /track-order
 Disallow: /login
 Disallow: /auth
-Allow: /api/sitemap.xml
 Disallow: /api/
 
-# The API generates this file from active products and categories.
-Sitemap: /api/sitemap.xml
+Sitemap: https://rabah-store.onrender.com/sitemap.xml

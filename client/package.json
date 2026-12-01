@@ -4,6 +4,8 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
+    "generate:seo": "node ./scripts/generate-seo-files.mjs",
+    "prebuild": "npm run generate:seo",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"
