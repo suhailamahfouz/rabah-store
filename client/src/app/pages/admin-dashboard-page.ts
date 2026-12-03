@@ -9,6 +9,7 @@ import { StoreService } from '../services/store.service';
 import { AdminCategory, AdminCustomer, AdminCustomerDetail, AdminDashboardData, AdminDashboardSalesPeriod, AdminImageUploadScope, AdminOrder, AdminProduct, AdminProductImage, AdminProductPayload, AdminProductVariant, AdminSettings, AdminShippingZone, AdminService } from '../services/admin.service';
 
 type AdminTab = 'overview' | 'orders' | 'products' | 'categories' | 'customers' | 'reports' | 'shipping' | 'settings';
+type AdminLoadState = 'loading' | 'loaded' | 'error';
 
 interface ProductDraft {
   colorOptions?: ProductColor[];
@@ -73,8 +74,6 @@ interface SalesMonth {
 
 type SettingsImageTarget = 'logo' | 'heroPoster' | 'promoBanner' | 'featuredCollection';
 
-const DEMO_STORAGE_KEY = 'rabah-admin-demo-v1';
-const IMAGE_FILENAME_EXTENSION = /\.(?:jpe?g|png|webp|gif|avif|heic|heif|bmp|tiff?)$/i;
 const EMPTY_SETTINGS: AdminSettings = {
   storeName: '', logoUrl: '', logoPublicId: '',
   hero: { posterUrl: '', posterPublicId: '' },
@@ -87,137 +86,6 @@ const EMPTY_SETTINGS: AdminSettings = {
   instapay: { enabled: false, identifier: '', accountName: '', instructions: { ar: '', en: '' } },
   shipping: { enabled: true, freeShipping: { enabled: false, threshold: 0 }, zones: [] },
 };
-
-function daysAgo(days: number): string {
-  const date = new Date();
-  date.setDate(date.getDate() - days);
-  return date.toISOString();
-}
-
-const demoVariant = (ar: string, en: string, hex: string, stock: number): AdminProductVariant => ({
-  color: { name: { ar, en }, hex },
-  stock,
-});
-
-function createDemoData(): {
-  products: AdminProduct[];
-  categories: AdminCategory[];
-  orders: AdminOrder[];
-  settings: AdminSettings;
-} {
-  const categories: AdminCategory[] = [
-    { _id: 'demo-bags', slug: 'bags', name: { ar: 'شنط', en: 'Bags' }, description: { ar: 'شنط لكل يوم.', en: 'Everyday bags.' }, image: '', sortOrder: 1, isActive: true },
-    { _id: 'demo-accessories', slug: 'accessories', name: { ar: 'إكسسوارات', en: 'Accessories' }, description: { ar: 'تفاصيل بتكمّل إطلالتك.', en: 'Finishing touches.' }, image: '', sortOrder: 2, isActive: true },
-    { _id: 'demo-gifts', slug: 'gifts', name: { ar: 'هدايا', en: 'Gifts' }, description: { ar: 'اختيارات حلوة للهدايا.', en: 'Lovely gifts.' }, image: '', sortOrder: 3, isActive: true },
-  ];
-  const products: AdminProduct[] = [
-    {
-      _id: 'demo-product-taif', sku: 'BAG-101', slug: 'taif-velvet-tote',
-      name: { ar: 'شنطة تايف', en: 'Taif Velvet Tote' },
-      description: { ar: 'شنطة عملية بتصميم أنيق.', en: 'A practical bag with an elegant design.' },
-      shortDescription: { ar: 'شنطة أنيقة لكل يوم.', en: 'An elegant everyday bag.' },
-      category: 'demo-bags', price: 1250, salePrice: 1100, stock: 0,
-      variants: [demoVariant('نبيتي', 'Burgundy', '#641B2E', 5), demoVariant('بيج', 'Beige', '#E8D8C3', 3)],
-      images: [], isActive: true, isFeatured: true, isBestSeller: true,
-    },
-    {
-      _id: 'demo-product-salma', sku: 'BAG-102', slug: 'salma-crossbody',
-      name: { ar: 'شنطة سلمى', en: 'Salma Crossbody' },
-      description: { ar: 'شنطة خفيفة ومريحة للخروجات.', en: 'A light, comfortable bag for going out.' },
-      shortDescription: { ar: 'خفيـفة وعملية.', en: 'Light and practical.' },
-      category: 'demo-bags', price: 890, stock: 0,
-      variants: [demoVariant('أسود', 'Black', '#29221F', 2), demoVariant('بني', 'Brown', '#8B5E3C', 2)],
-      images: [], isActive: true, isFeatured: false, isBestSeller: true,
-    },
-    {
-      _id: 'demo-product-luma', sku: 'ACC-204', slug: 'luma-bracelet',
-      name: { ar: 'إسوارة لوما', en: 'Luma Bracelet' },
-      description: { ar: 'إسوارة رقيقة بتفصيلة بسيطة.', en: 'A delicate bracelet with a simple detail.' },
-      shortDescription: { ar: 'تفصيلة رقيقة.', en: 'A delicate touch.' },
-      category: 'demo-accessories', price: 420, stock: 2,
-      variants: [], images: [], isActive: true, isFeatured: false, isBestSeller: false,
-    },
-    {
-      _id: 'demo-product-gift', sku: 'GFT-010', slug: 'rabah-gift-box',
-      name: { ar: 'بوكس RABAH', en: 'RABAH Gift Box' },
-      description: { ar: 'بوكس هدايا جاهز للمناسبات.', en: 'A gift box ready for special occasions.' },
-      shortDescription: { ar: 'هدية جاهزة ومميزة.', en: 'A ready, thoughtful gift.' },
-      category: 'demo-gifts', price: 650, stock: 0,
-      variants: [], images: [], isActive: true, isFeatured: true, isBestSeller: false,
-    },
-  ];
-  const orders: AdminOrder[] = [
-    {
-      _id: 'demo-order-1004', orderNumber: 'RBAH-DEMO-1004',
-      customer: { fullName: 'سارة محمود', phone: '01000000004', governorate: 'القاهرة', city: 'مدينة نصر', address: 'شارع عباس العقاد', notes: '' },
-      items: [{ name: { ar: 'شنطة تايف', en: 'Taif Velvet Tote' }, sku: 'BAG-101', quantity: 1, unitPrice: 1100 }],
-      subtotal: 1100, shippingFee: 0, total: 1100, currency: 'EGP', paymentMethod: 'InstaPay',
-      paymentStatus: 'awaiting_verification', orderStatus: 'new', createdAt: daysAgo(0),
-    },
-    {
-      _id: 'demo-order-1003', orderNumber: 'RBAH-DEMO-1003',
-      customer: { fullName: 'مريم أحمد', phone: '01000000003', governorate: 'الجيزة', city: 'الدقي', address: 'شارع التحرير', notes: 'ياريت الاتصال قبل التوصيل' },
-      items: [{ name: { ar: 'شنطة سلمى', en: 'Salma Crossbody' }, sku: 'BAG-102', quantity: 1, unitPrice: 890 }],
-      subtotal: 890, shippingFee: 50, total: 940, currency: 'EGP', paymentMethod: 'الدفع عند الاستلام',
-      paymentStatus: 'pending', orderStatus: 'preparing', createdAt: daysAgo(2),
-    },
-    {
-      _id: 'demo-order-1002', orderNumber: 'RBAH-DEMO-1002',
-      customer: { fullName: 'نورهان علي', phone: '01000000002', governorate: 'الإسكندرية', city: 'سموحة', address: 'شارع فوزي معاذ', notes: '' },
-      items: [
-        { name: { ar: 'إسوارة لوما', en: 'Luma Bracelet' }, sku: 'ACC-204', quantity: 2, unitPrice: 420 },
-        { name: { ar: 'شنطة تايف', en: 'Taif Velvet Tote' }, sku: 'BAG-101', quantity: 1, unitPrice: 1100 },
-      ],
-      subtotal: 1940, shippingFee: 0, total: 1940, currency: 'EGP', paymentMethod: 'InstaPay',
-      paymentStatus: 'paid', orderStatus: 'shipped', createdAt: daysAgo(5),
-    },
-    {
-      _id: 'demo-order-1001', orderNumber: 'RBAH-DEMO-1001',
-      customer: { fullName: 'سارة محمود', phone: '01000000004', governorate: 'القاهرة', city: 'مدينة نصر', address: 'شارع عباس العقاد', notes: '' },
-      items: [{ name: { ar: 'شنطة سلمى', en: 'Salma Crossbody' }, sku: 'BAG-102', quantity: 1, unitPrice: 890 }],
-      subtotal: 890, shippingFee: 50, total: 940, currency: 'EGP', paymentMethod: 'الدفع عند الاستلام',
-      paymentStatus: 'paid', orderStatus: 'completed', createdAt: daysAgo(13),
-    },
-  ];
-  const settings: AdminSettings = {
-    storeName: 'RABAH', logoUrl: '', logoPublicId: '',
-    hero: { posterUrl: '', posterPublicId: '' },
-    promoBanner: { image: '', imagePublicId: '', isActive: false },
-    featuredCollection: { image: '', imagePublicId: '' },
-    currency: 'EGP', deliveryFee: 50, freeShippingThreshold: 1000,
-    announcement: { ar: 'التوصيل مجاني للطلبات فوق ١٠٠٠ جنيه', en: 'Free shipping over EGP 1,000', isActive: true },
-    contact: { phone: '', whatsapp: '', email: '' },
-    social: { instagram: '', facebook: '', tiktok: '' },
-    instapay: { enabled: false, identifier: '', accountName: '', instructions: { ar: '', en: '' } },
-    shipping: {
-      enabled: true,
-      freeShipping: { enabled: true, threshold: 1000 },
-      zones: [{ _id: 'demo-zone-cairo', name: { ar: 'القاهرة الكبرى', en: 'Greater Cairo' }, governorates: ['القاهرة', 'الجيزة', 'القليوبية'], areas: [], price: 50, estimatedDaysMin: 1, estimatedDaysMax: 3, isActive: true }],
-    },
-  };
-  return { products, categories, orders, settings };
-}
-
-function summarizeDemoCustomers(orders: AdminOrder[]): AdminCustomer[] {
-  const customers = new Map<string, AdminCustomer>();
-  for (const order of orders) {
-    const key = order.customer.phone || order.customer.fullName;
-    const current = customers.get(key) ?? {
-      _id: `demo-customer-${customers.size + 1}`,
-      name: order.customer.fullName,
-      phone: order.customer.phone,
-      createdAt: order.createdAt,
-      orderCount: 0,
-      totalSpent: 0,
-      latestOrderAt: order.createdAt,
-    };
-    current.orderCount += 1;
-    if (order.orderStatus !== 'cancelled') current.totalSpent += order.total;
-    if ((current.latestOrderAt ?? '') < order.createdAt) current.latestOrderAt = order.createdAt;
-    customers.set(key, current);
-  }
-  return [...customers.values()];
-}
 
 @Component({
   selector: 'app-admin-dashboard-page',
@@ -272,7 +140,10 @@ function summarizeDemoCustomers(orders: AdminOrder[]): AdminCustomer[] {
             <span class="today">{{ today() }}</span>
           </header>
 
-          <p class="feedback error" *ngIf="errorMessage()" role="alert">{{ errorMessage() }}</p>
+          <div class="feedback error" *ngIf="errorMessage()" role="alert">
+            <span>{{ errorMessage() }}</span>
+            <button type="button" class="secondary" (click)="retryData()">إعادة المحاولة</button>
+          </div>
           <p class="feedback success" *ngIf="successMessage()" role="status">{{ successMessage() }}</p>
 
           <div class="dialog-backdrop" *ngIf="productToDelete()" (click)="cancelDelete()" (keydown.escape)="cancelDelete()">
@@ -339,7 +210,10 @@ function summarizeDemoCustomers(orders: AdminOrder[]): AdminCustomer[] {
                   <article class="stat-card"><span>مبيعات الشهر</span><strong>{{ formatCurrency(dashboard.monthlySales.current) }}</strong><small>{{ salesComparison(dashboard.monthlySales, 'الشهر الماضي') }}</small></article>
                 </div>
               </ng-container>
-              <ng-template #dashboardLoading><p class="empty">جارٍ تحميل إحصاءات المتجر…</p></ng-template>
+              <ng-template #dashboardLoading>
+                <p class="empty" *ngIf="dashboardState() === 'loading'">جارٍ تحميل إحصاءات المتجر…</p>
+                <p class="empty" *ngIf="dashboardState() === 'error'">تعذر تحميل الإحصاءات. استخدمي زر إعادة المحاولة.</p>
+              </ng-template>
 
               <div class="notice" *ngIf="awaitingPaymentCount()">
                 <span aria-hidden="true">✦</span>
@@ -364,7 +238,11 @@ function summarizeDemoCustomers(orders: AdminOrder[]): AdminCustomer[] {
                     </tr></tbody>
                   </table>
                 </div>
-                <ng-template #noRecentOrders><p class="empty">مفيش أوردرات لحد دلوقتي.</p></ng-template>
+                <ng-template #noRecentOrders>
+                  <p class="empty" *ngIf="dashboardState() === 'loading'">جارٍ تحميل الطلبات…</p>
+                  <p class="empty" *ngIf="dashboardState() === 'loaded'">مفيش أوردرات لحد دلوقتي.</p>
+                  <p class="empty" *ngIf="dashboardState() === 'error'">تعذر تحميل الطلبات الأخيرة.</p>
+                </ng-template>
               </section>
 
               <section class="panel quick-panel">
@@ -416,7 +294,11 @@ function summarizeDemoCustomers(orders: AdminOrder[]): AdminCustomer[] {
                     </tr>
                   </tbody></table>
                 </div>
-                <ng-template #noOrders><p class="empty">لسه مفيش أوردرات.</p></ng-template>
+                <ng-template #noOrders>
+                  <p class="empty" *ngIf="ordersState() === 'loading'">جارٍ تحميل الطلبات…</p>
+                  <p class="empty" *ngIf="ordersState() === 'loaded'">لسه مفيش أوردرات.</p>
+                  <p class="empty" *ngIf="ordersState() === 'error'">تعذر تحميل الطلبات. استخدمي زر إعادة المحاولة.</p>
+                </ng-template>
               </section>
             </section>
 
@@ -533,7 +415,11 @@ function summarizeDemoCustomers(orders: AdminOrder[]): AdminCustomer[] {
                   </tbody></table>
                 </div>
                 <div class="pagination" *ngIf="productPages > 1"><button class="secondary" type="button" [disabled]="productPage === 1" (click)="changeProductPage(productPage - 1)">السابق</button><span>صفحة {{ productPage }} من {{ productPages }} · {{ productTotal }} منتج</span><button class="secondary" type="button" [disabled]="productPage === productPages" (click)="changeProductPage(productPage + 1)">التالي</button></div>
-                <ng-template #noProducts><p class="empty">مفيش منتجات لسه. ضيف أول منتج لمتجرك.</p></ng-template>
+                <ng-template #noProducts>
+                  <p class="empty" *ngIf="productsState() === 'loading'">جارٍ تحميل المنتجات…</p>
+                  <p class="empty" *ngIf="productsState() === 'loaded'">مفيش منتجات لسه. ضيف أول منتج لمتجرك.</p>
+                  <p class="empty" *ngIf="productsState() === 'error'">تعذر تحميل المنتجات. استخدمي زر إعادة المحاولة.</p>
+                </ng-template>
               </section>
             </section>
 
@@ -569,7 +455,11 @@ function summarizeDemoCustomers(orders: AdminOrder[]): AdminCustomer[] {
                     </tr>
                   </tbody></table>
                 </div>
-                <ng-template #noCategories><p class="empty">لسه مفيش أقسام. ضيف قسم عشان ترتّب منتجاتك.</p></ng-template>
+                <ng-template #noCategories>
+                  <p class="empty" *ngIf="categoriesState() === 'loading'">جارٍ تحميل الأقسام…</p>
+                  <p class="empty" *ngIf="categoriesState() === 'loaded'">لسه مفيش أقسام. ضيف قسم عشان ترتّب منتجاتك.</p>
+                  <p class="empty" *ngIf="categoriesState() === 'error'">تعذر تحميل الأقسام. استخدمي زر إعادة المحاولة.</p>
+                </ng-template>
               </section>
             </section>
 
@@ -591,7 +481,11 @@ function summarizeDemoCustomers(orders: AdminOrder[]): AdminCustomer[] {
                     </tr>
                   </tbody></table>
                 </div>
-                <ng-template #noCustomers><p class="empty">لا توجد حسابات عملاء مطابقة للبحث.</p></ng-template>
+                <ng-template #noCustomers>
+                  <p class="empty" *ngIf="customersState() === 'loading'">جارٍ تحميل العملاء…</p>
+                  <p class="empty" *ngIf="customersState() === 'loaded'">لا توجد حسابات عملاء مطابقة للبحث.</p>
+                  <p class="empty" *ngIf="customersState() === 'error'">تعذر تحميل العملاء. استخدمي زر إعادة المحاولة.</p>
+                </ng-template>
                 <div class="pagination" *ngIf="customersPages > 1">
                   <button type="button" class="secondary" [disabled]="customerPage === 1" (click)="changeCustomerPage(customerPage - 1)">السابق</button>
                   <span>صفحة {{ formatNumber(customerPage) }} من {{ formatNumber(customersPages) }}</span>
@@ -672,12 +566,14 @@ function summarizeDemoCustomers(orders: AdminOrder[]): AdminCustomer[] {
                   <label class="check-label"><input type="checkbox" name="zoneActive" [(ngModel)]="zone.isActive"> المنطقة متاحة للشحن</label>
                   <div class="form-actions"><button type="button" (click)="saveShippingZone()">حفظ المنطقة</button><button type="button" class="secondary" (click)="shippingZoneDraft = null">إلغاء</button></div>
                 </div>
-                <div class="editor settings-editor" *ngIf="settingsDraft as settings">
+                <div class="editor settings-editor" *ngIf="settingsState() === 'loaded' && settingsDraft as settings">
                   <div class="check-row"><label><input type="checkbox" name="shippingEnabled" [(ngModel)]="settings.shipping.enabled"> تفعيل الشحن</label><label><input type="checkbox" name="freeShippingEnabled" [(ngModel)]="settings.shipping.freeShipping.enabled"> تفعيل الشحن المجاني</label></div>
                   <label class="form-grid">الحد الأدنى للشحن المجاني<input type="number" name="shippingThreshold" [(ngModel)]="settings.shipping.freeShipping.threshold" min="0"></label>
                   <div class="table-wrap"><table class="shipping-table"><thead><tr><th>المحافظة</th><th>المنطقة</th><th>سعر الشحن</th><th>مدة التوصيل</th><th>حالة التفعيل</th><th>إجراءات</th></tr></thead><tbody><tr *ngFor="let zone of settings.shipping.zones"><td>{{ zone.governorates.join('، ') }}</td><td><strong>{{ zone.name.ar }}</strong><small>{{ zone.areas.length ? zone.areas.join('، ') : 'كل المحافظة' }}</small></td><td>{{ zone.price }} {{ settings.currency }}</td><td>{{ zone.estimatedDaysMin }} - {{ zone.estimatedDaysMax }} يوم</td><td><span class="status" [class.inactive]="!zone.isActive">{{ zone.isActive ? 'مفعّلة' : 'متوقفة' }}</span></td><td class="row-actions"><button type="button" class="secondary" (click)="editShippingZone(zone)">تعديل</button><button type="button" class="secondary" (click)="toggleShippingZone(zone)">{{ zone.isActive ? 'تعطيل' : 'تفعيل' }}</button><button type="button" class="danger" (click)="deleteShippingZone(zone)">حذف</button></td></tr></tbody></table></div>
                   <div class="form-actions"><button type="button" (click)="saveShippingSettings()" [disabled]="isSaving()">حفظ إعدادات الشحن</button></div>
                 </div>
+                <p class="empty" *ngIf="settingsState() === 'loading'">جارٍ تحميل إعدادات الشحن…</p>
+                <p class="empty" *ngIf="settingsState() === 'error'">تعذر تحميل إعدادات الشحن. استخدمي زر إعادة المحاولة.</p>
                 <p class="settings-note">يتم إعادة حساب السعر والتحقق منه داخل الخادم عند إنشاء الطلب، ويُحفظ السعر النهائي داخل الطلب.</p>
               </section>
             </section>
@@ -685,7 +581,7 @@ function summarizeDemoCustomers(orders: AdminOrder[]): AdminCustomer[] {
             <section class="content-section" *ngSwitchCase="'settings'">
               <section class="panel">
                 <div class="section-heading"><div><p class="eyebrow">ظبّط شكل المتجر والتوصيل</p><h2>إعدادات المتجر</h2></div></div>
-                <form class="editor settings-editor" *ngIf="settingsDraft as settings" (ngSubmit)="saveSettings()" novalidate>
+                <form class="editor settings-editor" *ngIf="settingsState() === 'loaded' && settingsDraft as settings" (ngSubmit)="saveSettings()" novalidate>
                   <div class="form-grid">
                     <label>اسم المتجر<input name="storeName" [(ngModel)]="settings.storeName" required></label>
                     <div class="wide site-images">
@@ -730,6 +626,8 @@ function summarizeDemoCustomers(orders: AdminOrder[]): AdminCustomer[] {
                   <label class="check-label"><input type="checkbox" name="instapayEnabled" [(ngModel)]="settings.instapay.enabled"> فعّل InstaPay في صفحة إتمام الطلب</label>
                   <div class="form-actions"><button type="submit" [disabled]="isSaving() || imageUploadsInProgress() > 0">احفظ التعديلات</button></div>
                 </form>
+                <p class="empty" *ngIf="settingsState() === 'loading'">جارٍ تحميل إعدادات المتجر…</p>
+                <p class="empty" *ngIf="settingsState() === 'error'">تعذر تحميل إعدادات المتجر. استخدمي زر إعادة المحاولة.</p>
               </section>
             </section>
           </ng-container>
@@ -755,8 +653,6 @@ function summarizeDemoCustomers(orders: AdminOrder[]): AdminCustomer[] {
     .primary-badge { inset-inline-start: auto; inset-inline-end: .55rem; background: #b89a63; }
     .image-delete { position: absolute; inset-inline-end: .55rem; bottom: .55rem; }
     .site-image-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
-    .demo-banner { display: flex; justify-content: center; align-items: center; gap: .55rem; margin: 0 auto 1rem; color: #6d4d32; font-size: .82rem; text-align: center; }
-    .demo-banner span { color: #b89a63; }
     .workspace { display: grid; width: min(1500px, 100%); min-height: calc(100vh - 4.5rem); grid-template-columns: 248px minmax(0, 1fr); gap: 1.25rem; margin: auto; }
     .sidebar { display: flex; position: sticky; top: 1rem; height: calc(100vh - 2rem); min-height: 580px; flex-direction: column; padding: 1.25rem; border-radius: 1.2rem; background: #45111f; color: #fff; box-shadow: 0 16px 38px rgba(69, 17, 31, .14); }
     .brand { display: flex; align-items: center; gap: .8rem; padding: .3rem .3rem 1.25rem; border-bottom: 1px solid rgba(255,255,255,.13); color: #fff; text-decoration: none; }
@@ -879,7 +775,7 @@ function summarizeDemoCustomers(orders: AdminOrder[]): AdminCustomer[] {
 export class AdminDashboardPageComponent {
   private readonly router = inject(Router);
   private readonly storefront = inject(StoreService);
-  private readonly adminApi = inject(AdminService, { optional: true });
+  private readonly adminApi = inject(AdminService);
 
   readonly tabs: Array<{ id: AdminTab; label: string; icon: string }> = [
     { id: 'overview', label: 'نظرة عامة', icon: 'overview' },
@@ -901,12 +797,18 @@ export class AdminDashboardPageComponent {
   readonly newArrivals = computed(() => [...this.products()].sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? '')).slice(0, 5));
   readonly categories = signal<AdminCategory[]>([]);
   readonly orders = signal<AdminOrder[]>([]);
+  readonly ordersState = signal<AdminLoadState>('loading');
   readonly customers = signal<AdminCustomer[]>([]);
+  readonly customersState = signal<AdminLoadState>('loading');
   readonly selectedCustomer = signal<AdminCustomerDetail | null>(null);
   readonly isCustomerDetailsLoading = signal(false);
   readonly settings = signal<AdminSettings>(EMPTY_SETTINGS);
   /** Overview figures always come from the aggregate dashboard endpoint. */
   readonly dashboardData = signal<AdminDashboardData | null>(null);
+  readonly dashboardState = signal<AdminLoadState>('loading');
+  readonly productsState = signal<AdminLoadState>('loading');
+  readonly categoriesState = signal<AdminLoadState>('loading');
+  readonly settingsState = signal<AdminLoadState>('loading');
   readonly salesByMonth = computed<SalesMonth[]>(() => {
     const now = new Date();
     const months = Array.from({ length: 6 }, (_, index) => {
@@ -968,49 +870,76 @@ export class AdminDashboardPageComponent {
   private readonly customerLimit = 25;
 
   constructor() {
-    // Sample data is only for the offline demo (no AdminService). When the real
-    // API is available the dashboard starts empty and never shows or saves
-    // sample records, so an API failure cannot look like real store data.
-    if (!this.adminApi) this.loadDemoData();
     this.loadDashboard();
-    this.adminApi?.settings().subscribe({
+    this.adminApi.settings().subscribe({
       next: ({ data }) => {
         this.settings.set(this.withShippingDefaults(data));
         this.settingsDraft = this.cloneSettings(this.settings());
+        this.settingsState.set('loaded');
       },
-      error: () => this.errorMessage.set('تعذر تحميل إعدادات المتجر من الخادم.'),
+      error: () => {
+        this.settingsState.set('error');
+        this.errorMessage.set(this.apiFailure('تعذر تحميل إعدادات المتجر من الخادم.'));
+      },
     });
-    this.adminApi?.products().subscribe({
-      next: ({ data, pagination }) => { this.products.set(data); this.productPage = pagination.page; this.productPages = pagination.pages; this.productTotal = pagination.total; },
-      error: () => this.errorMessage.set('تعذر تحميل المنتجات من الخادم.'),
+    this.adminApi.products().subscribe({
+      next: ({ data, pagination }) => {
+        this.products.set(data);
+        this.productPage = pagination.page;
+        this.productPages = pagination.pages;
+        this.productTotal = pagination.total;
+        this.productsState.set('loaded');
+      },
+      error: () => {
+        this.productsState.set('error');
+        this.errorMessage.set(this.apiFailure('تعذر تحميل المنتجات من الخادم.'));
+      },
     });
-    this.adminApi?.categories().subscribe({
-      next: ({ data }) => this.categories.set(data),
-      error: () => this.errorMessage.set('تعذر تحميل الأقسام من الخادم.'),
+    this.adminApi.categories().subscribe({
+      next: ({ data }) => {
+        this.categories.set(data);
+        this.categoriesState.set('loaded');
+      },
+      error: () => {
+        this.categoriesState.set('error');
+        this.errorMessage.set(this.apiFailure('تعذر تحميل الأقسام من الخادم.'));
+      },
     });
     this.loadOrders();
     this.loadCustomers();
   }
 
   loadDashboard(): void {
-    if (!this.adminApi) return;
+    this.dashboardState.set('loading');
     this.adminApi.dashboard().subscribe({
-      next: ({ data }) => this.dashboardData.set(data),
-      error: () => this.errorMessage.set('تعذر تحميل إحصاءات المتجر من الخادم.'),
+      next: ({ data }) => {
+        this.dashboardData.set(data);
+        this.dashboardState.set('loaded');
+      },
+      error: () => {
+        this.dashboardState.set('error');
+        this.errorMessage.set(this.apiFailure('تعذر تحميل إحصاءات المتجر من الخادم.'));
+      },
     });
   }
 
   loadOrders(): void {
-    if (!this.adminApi) return;
+    this.ordersState.set('loading');
     this.adminApi.orders({ search: this.orderSearch, status: this.orderStatusFilter, paymentMethod: this.orderPaymentMethodFilter, dateFrom: this.orderDateFrom, dateTo: this.orderDateTo }).subscribe({
-      next: ({ data }) => this.orders.set(data),
-      error: () => this.errorMessage.set('تعذر تحميل الطلبات من الخادم.'),
+      next: ({ data }) => {
+        this.orders.set(data);
+        this.ordersState.set('loaded');
+      },
+      error: () => {
+        this.ordersState.set('error');
+        this.errorMessage.set(this.apiFailure('تعذر تحميل الطلبات من الخادم.'));
+      },
     });
   }
 
   loadCustomers(): void {
-    if (!this.adminApi) return;
     this.selectedCustomer.set(null);
+    this.customersState.set('loading');
     this.adminApi.customers({
       name: this.customerNameSearch,
       email: this.customerEmailSearch,
@@ -1023,8 +952,12 @@ export class AdminDashboardPageComponent {
         this.customerPage = pagination.page;
         this.customersPages = pagination.pages;
         this.customersTotal = pagination.total;
+        this.customersState.set('loaded');
       },
-      error: () => this.errorMessage.set('تعذر تحميل بيانات العملاء من الخادم.'),
+      error: () => {
+        this.customersState.set('error');
+        this.errorMessage.set(this.apiFailure('تعذر تحميل بيانات العملاء من الخادم.'));
+      },
     });
   }
 
@@ -1043,7 +976,6 @@ export class AdminDashboardPageComponent {
   }
 
   showCustomer(id: string): void {
-    if (!this.adminApi) return;
     this.isCustomerDetailsLoading.set(true);
     this.selectedCustomer.set(null);
     this.adminApi.customer(id).subscribe({
@@ -1053,7 +985,7 @@ export class AdminDashboardPageComponent {
       },
       error: () => {
         this.isCustomerDetailsLoading.set(false);
-        this.errorMessage.set('تعذر تحميل سجل طلبات العميل من الخادم.');
+        this.errorMessage.set(this.apiFailure('تعذر تحميل سجل طلبات العميل من الخادم.'));
       },
     });
   }
@@ -1064,14 +996,42 @@ export class AdminDashboardPageComponent {
   }
 
   loadProducts(): void {
-    if (!this.adminApi) return;
+    this.productsState.set('loading');
     this.adminApi.products({ page: this.productPage, limit: this.productLimit, search: this.productSearch, category: this.productCategory, status: this.productStatus, minPrice: this.minPrice, maxPrice: this.maxPrice }).subscribe({
-      next: ({ data, pagination }) => { this.products.set(data); this.productPage = pagination.page; this.productPages = pagination.pages; this.productTotal = pagination.total; },
-      error: () => this.errorMessage.set('تعذر تحميل المنتجات من الخادم.'),
+      next: ({ data, pagination }) => {
+        this.products.set(data);
+        this.productPage = pagination.page;
+        this.productPages = pagination.pages;
+        this.productTotal = pagination.total;
+        this.productsState.set('loaded');
+      },
+      error: () => {
+        this.productsState.set('error');
+        this.errorMessage.set(this.apiFailure('تعذر تحميل المنتجات من الخادم.'));
+      },
     });
   }
 
   changeProductPage(page: number): void { this.productPage = page; this.loadProducts(); }
+  retryData(): void {
+    this.clearFeedback();
+    this.loadDashboard();
+    this.loadOrders();
+    this.loadProducts();
+    this.loadCustomers();
+    this.adminApi.categories().subscribe({
+      next: ({ data }) => { this.categories.set(data); this.categoriesState.set('loaded'); },
+      error: () => { this.categoriesState.set('error'); this.errorMessage.set(this.apiFailure('تعذر تحميل الأقسام من الخادم.')); },
+    });
+    this.adminApi.settings().subscribe({
+      next: ({ data }) => {
+        this.settings.set(this.withShippingDefaults(data));
+        this.settingsDraft = this.cloneSettings(this.settings());
+        this.settingsState.set('loaded');
+      },
+      error: () => { this.settingsState.set('error'); this.errorMessage.set(this.apiFailure('تعذر تحميل إعدادات المتجر من الخادم.')); },
+    });
+  }
 
   heading(): string {
     const labels: Record<AdminTab, string> = {
@@ -1110,7 +1070,7 @@ export class AdminDashboardPageComponent {
   }
 
   proofUrl(order: AdminOrder): string {
-    return this.adminApi ? this.adminApi.paymentProofUrl(order._id) : '#';
+    return this.adminApi.paymentProofUrl(order._id);
   }
 
   awaitingPaymentCount(): number {
@@ -1169,7 +1129,7 @@ export class AdminDashboardPageComponent {
       variants: '',
       colorOptions: (product.colorOptions ?? []).map(color => ({ ...color, name: { ...color.name } })),
       images: product.images.map((image) => ({
-        id: this.newId('image'),
+        id: String(crypto.randomUUID()),
         url: image.url,
         publicId: image.publicId,
         previewUrl: image.url,
@@ -1188,13 +1148,8 @@ export class AdminDashboardPageComponent {
 
     const replacement = replacementIndex == null ? undefined : draft.images[replacementIndex];
     // Accept all files — the server handles type/size validation
-    if (!this.adminApi) {
-      this.errorMessage.set('خدمة رفع الصور غير متاحة حاليًا.');
-      return;
-    }
-
     const placeholders = files.map((file) => ({
-      id: this.newId('image'),
+      id: String(crypto.randomUUID()),
       url: '',
       previewUrl: URL.createObjectURL(file),
       alt: draft.nameAr.trim(),
@@ -1274,10 +1229,6 @@ export class AdminDashboardPageComponent {
     const file = input.files?.[0];
     input.value = '';
     if (!draft || !file) return;
-    if (!this.adminApi) {
-      this.errorMessage.set('خدمة رفع الصور غير متاحة حاليًا.');
-      return;
-    }
     this.revokeCategoryImagePreview(draft);
     draft.imagePreviewUrl = URL.createObjectURL(file);
     draft.isImageUploading = true;
@@ -1331,10 +1282,6 @@ export class AdminDashboardPageComponent {
     const file = input.files?.[0];
     input.value = '';
     if (!draft || !file) return;
-    if (!this.adminApi) {
-      this.errorMessage.set('خدمة رفع الصور غير متاحة حاليًا.');
-      return;
-    }
     this.revokeSettingsImagePreview(target);
     this.settingsImagePreviews[target] = URL.createObjectURL(file);
     this.imageUploadsInProgress.update((count) => count + 1);
@@ -1389,7 +1336,7 @@ export class AdminDashboardPageComponent {
     }
     const variants: AdminProductVariant[] = [];
     const product: AdminProduct = {
-      _id: draft.id ?? this.newId('product'),
+      _id: draft.id ?? '',
       sku: draft.sku.trim(),
       slug: draft.slug.trim(),
       name: { ar: draft.nameAr.trim(), en: draft.nameEn.trim() },
@@ -1407,7 +1354,6 @@ export class AdminDashboardPageComponent {
       isBestSeller: draft.isBestSeller,
     };
     const payload: AdminProductPayload = { sku: product.sku, slug: product.slug, name: product.name, description: product.description, shortDescription: product.shortDescription, category: draft.category, price: product.price, salePrice: product.salePrice ?? null, stock: product.stock, colorOptions: product.colorOptions, variants: product.variants, images: product.images, isActive: product.isActive, isFeatured: product.isFeatured, isBestSeller: product.isBestSeller };
-    if (!this.adminApi) { this.products.set(draft.id ? this.products().map((item) => item._id === draft.id ? product : item) : [product, ...this.products()]); this.productDraft = null; this.persistDemo('تم حفظ المنتج'); return; }
     this.isSaving.set(true);
     this.adminApi.saveProduct(payload, draft.id).subscribe({
       next: ({ data }) => { this.products.set(draft.id ? this.products().map((item) => item._id === draft.id ? data : item) : [data, ...this.products()]); this.releaseDraftImagePreviews(draft); this.productDraft = null; this.successMessage.set(draft.id ? 'تم تعديل المنتج بنجاح.' : 'تمت إضافة المنتج بنجاح.'); this.isSaving.set(false); this.loadProducts(); this.storefront.reloadCatalog(); },
@@ -1443,7 +1389,7 @@ export class AdminDashboardPageComponent {
       return;
     }
     const category: AdminCategory = {
-      _id: draft.id ?? this.newId('category'),
+      _id: draft.id ?? '',
       slug: draft.slug.trim(),
       name: { ar: draft.nameAr.trim(), en: draft.nameEn.trim() },
       description: { ar: draft.descriptionAr.trim(), en: draft.descriptionEn.trim() },
@@ -1451,8 +1397,6 @@ export class AdminDashboardPageComponent {
       sortOrder: Number(draft.sortOrder) || 0,
       isActive: draft.isActive,
     };
-    const isDemoRecord = draft.id?.startsWith('demo-') === true;
-    if (!this.adminApi || isDemoRecord) { this.revokeCategoryImagePreview(draft); this.categories.set(draft.id ? this.categories().map((item) => item._id === draft.id ? category : item) : [...this.categories(), category]); this.categoryDraft = null; this.persistDemo('تم حفظ التصنيف'); return; }
     this.isSaving.set(true);
     const payload = { slug: category.slug, name: category.name, description: category.description, image: category.image, imagePublicId: category.imagePublicId || undefined, sortOrder: category.sortOrder, isActive: category.isActive };
     this.adminApi.saveCategory(payload, draft.id).subscribe({
@@ -1462,14 +1406,11 @@ export class AdminDashboardPageComponent {
   }
 
   hideProduct(product: AdminProduct): void {
-    if (this.adminApi && !product._id.startsWith('demo-')) { this.toggleProduct(product); return; }
-    this.products.set(this.products().map((item) => item._id === product._id ? { ...item, isActive: false } : item));
-    this.persistDemo('المنتج بقى مخفي من المتجر.');
+    if (product.isActive) this.toggleProduct(product);
   }
 
   toggleProduct(product: AdminProduct): void {
     const isActive = !product.isActive;
-    if (!this.adminApi || product._id.startsWith('demo-')) { this.products.set(this.products().map((item) => item._id === product._id ? { ...item, isActive } : item)); this.persistDemo(isActive ? 'تم تفعيل المنتج.' : 'تم إخفاء المنتج.'); return; }
     this.adminApi.setProductActive(product._id, isActive).subscribe({ next: ({ data }) => { this.products.set(this.products().map((item) => item._id === product._id ? data : item)); this.successMessage.set(isActive ? 'تم تفعيل المنتج.' : 'تم إخفاء المنتج مع الاحتفاظ به.'); this.loadProducts(); }, error: () => this.errorMessage.set('تعذر تغيير حالة المنتج.') });
   }
 
@@ -1480,13 +1421,6 @@ export class AdminDashboardPageComponent {
   confirmDelete(): void {
     const product = this.productToDelete();
     if (!product) return;
-    if (!this.adminApi || product._id.startsWith('demo-')) {
-      this.products.set(this.products().filter((item) => item._id !== product._id));
-      this.productToDelete.set(null);
-      this.persistDemo('المنتج اتمسح.');
-      return;
-    }
-
     this.isSaving.set(true);
     this.adminApi.deactivateProduct(product._id).subscribe({
       next: () => {
@@ -1510,7 +1444,6 @@ export class AdminDashboardPageComponent {
 
   toggleCategory(category: AdminCategory): void {
     const isActive = !category.isActive;
-    if (!this.adminApi || category._id.startsWith('demo-')) { this.categories.set(this.categories().map((item) => item._id === category._id ? { ...item, isActive } : item)); this.persistDemo(isActive ? 'تم تفعيل التصنيف.' : 'تم إخفاء التصنيف.'); return; }
     this.adminApi.setCategoryActive(category._id, isActive).subscribe({
       next: ({ data }) => { this.categories.set(this.categories().map((item) => item._id === category._id ? data : item)); this.successMessage.set(isActive ? 'تم تفعيل التصنيف.' : 'تم إخفاء التصنيف.'); },
       error: () => this.errorMessage.set('لا يمكن إخفاء تصنيف مرتبط بمنتجات. انقل المنتجات أولًا للحفاظ على البيانات.'),
@@ -1525,12 +1458,6 @@ export class AdminDashboardPageComponent {
   confirmCategoryDelete(): void {
     const category = this.categoryToDelete();
     if (!category) return;
-    if (!this.adminApi || category._id.startsWith('demo-')) {
-      this.categories.set(this.categories().filter((item) => item._id !== category._id));
-      this.categoryToDelete.set(null);
-      this.persistDemo('تم حذف القسم.');
-      return;
-    }
     this.isSaving.set(true);
     this.adminApi.deleteCategory(category._id).subscribe({
       next: () => {
@@ -1554,21 +1481,11 @@ export class AdminDashboardPageComponent {
 
   saveOrderStatus(order: AdminOrder, status: string): void {
     if (!this.orderStatuses.includes(status)) return;
-    if (!this.adminApi || order._id.startsWith('demo-')) {
-      this.orders.set(this.orders().map((item) => item._id === order._id ? { ...item, orderStatus: status } : item));
-      this.persistDemo('تم تحديث حالة الطلب.');
-      return;
-    }
     this.adminApi.updateOrder(order._id, { orderStatus: status }).subscribe({ next: ({ data }) => { this.orders.set(this.orders().map((item) => item._id === order._id ? data : item)); this.successMessage.set('تم تحديث حالة الطلب.'); this.loadDashboard(); }, error: () => { this.errorMessage.set('لا يمكن تغيير حالة الطلب النهائية.'); this.loadOrders(); } });
   }
 
   savePaymentStatus(order: AdminOrder, status: string): void {
     if (!this.paymentStatuses.includes(status)) return;
-    if (!this.adminApi || order._id.startsWith('demo-')) {
-      this.orders.set(this.orders().map((item) => item._id === order._id ? { ...item, paymentStatus: status } : item));
-      this.persistDemo('تم تحديث حالة الدفع.');
-      return;
-    }
     this.adminApi.updateOrder(order._id, { paymentStatus: status }).subscribe({ next: ({ data }) => { this.orders.set(this.orders().map((item) => item._id === order._id ? data : item)); this.successMessage.set('تم تحديث حالة الدفع.'); this.loadDashboard(); }, error: () => { this.errorMessage.set('تعذر تحديث حالة الدفع.'); this.loadOrders(); } });
   }
 
@@ -1589,12 +1506,6 @@ export class AdminDashboardPageComponent {
       freeShippingThreshold: draft.freeShippingThreshold == null ? null : Number(draft.freeShippingThreshold),
       deliveryFee: Number(draft.deliveryFee),
     };
-    if (!this.adminApi) {
-      this.settings.set(nextSettings);
-      this.settingsDraft = this.cloneSettings(this.settings());
-      this.persistDemo('التعديلات اتحفظت بنجاح.');
-      return;
-    }
     this.isSaving.set(true);
     this.adminApi.saveSettings(nextSettings).subscribe({
       next: ({ data }) => {
@@ -1653,11 +1564,6 @@ export class AdminDashboardPageComponent {
 
   saveShippingSettings(successMessage = 'تم حفظ إعدادات الشحن بنجاح.'): void {
     if (!this.settingsDraft) return;
-    if (!this.adminApi) {
-      this.settings.set(this.settingsDraft);
-      this.persistDemo('تم حفظ إعدادات الشحن على الجهاز.');
-      return;
-    }
     this.isSaving.set(true);
     this.adminApi.saveSettings(this.settingsDraft).subscribe({
       next: ({ data }) => { this.settings.set(this.withShippingDefaults(data)); this.settingsDraft = this.cloneSettings(this.settings()); this.successMessage.set(successMessage); this.isSaving.set(false); this.storefront.loadStoreSettings(); },
@@ -1686,66 +1592,10 @@ export class AdminDashboardPageComponent {
   }
 
   logout(): void {
-    if (!this.adminApi) {
-      void this.router.navigate(['/login']);
-      return;
-    }
     this.adminApi.logout().subscribe({
       next: () => void this.router.navigate(['/login']),
       error: () => void this.router.navigate(['/login']),
     });
-  }
-
-  private loadDemoData(): void {
-    const defaults = createDemoData();
-    try {
-      const stored = localStorage.getItem(DEMO_STORAGE_KEY);
-      if (!stored) {
-        this.setDemoData(defaults);
-        return;
-      }
-      const parsed: unknown = JSON.parse(stored);
-      if (!this.isDemoData(parsed)) throw new Error('Invalid saved demo data');
-      this.setDemoData(parsed);
-    } catch {
-      this.setDemoData(defaults);
-      this.errorMessage.set('بيانات الديمو المحفوظة مش مقروءة، رجّعنا بيانات البداية. تقدر تكمّل عادي.');
-    }
-  }
-
-  private isDemoData(value: unknown): value is ReturnType<typeof createDemoData> {
-    if (!value || typeof value !== 'object') return false;
-    const data = value as { products?: unknown; categories?: unknown; orders?: unknown; settings?: unknown };
-    return Array.isArray(data.products) && Array.isArray(data.categories) && Array.isArray(data.orders)
-      && !!data.settings && typeof data.settings === 'object';
-  }
-
-  private setDemoData(data: ReturnType<typeof createDemoData>): void {
-    this.products.set(data.products);
-    this.categories.set(data.categories);
-    this.orders.set(data.orders);
-    this.customers.set(summarizeDemoCustomers(data.orders));
-    this.settings.set(data.settings);
-    this.settingsDraft = this.cloneSettings(data.settings);
-  }
-
-  private persistDemo(successMessage: string): void {
-    this.isSaving.set(true);
-    this.clearFeedback();
-    try {
-      localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify({
-        products: this.products(),
-        categories: this.categories(),
-        orders: this.orders(),
-        settings: this.settings(),
-      }));
-      // Local demo saves never reach the server; say so on every success message.
-      this.successMessage.set(`${successMessage} (محفوظ على الجهاز فقط في وضع الديمو، مش على الخادم)`);
-    } catch {
-      this.errorMessage.set('حصلت مشكلة وإحنا بنحفظ الديمو على الجهاز. جربي تاني.');
-    } finally {
-      this.isSaving.set(false);
-    }
   }
 
   private cloneSettings(settings: AdminSettings): AdminSettings {
@@ -1789,10 +1639,6 @@ export class AdminDashboardPageComponent {
     };
   }
 
-  private newId(type: string): string {
-    return `demo-${type}-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
-  }
-
   productStock(product: AdminProduct): number {
     return product.variants?.length
       ? product.variants.reduce((total, variant) => total + variant.stock, 0)
@@ -1820,14 +1666,9 @@ export class AdminDashboardPageComponent {
     if (image.previewUrl.startsWith('blob:')) URL.revokeObjectURL(image.previewUrl);
   }
 
-  private isSupportedImage(file: File): boolean {
-    // Accept all files — the server handles type/size validation
-    return true;
-  }
-
   private imageUploadError(error: unknown, fallback: string): string {
     const apiError = (error as { error?: { error?: { code?: unknown } } })?.error?.error;
-    if (apiError?.code === 'MEDIA_UNAVAILABLE') {
+    if (apiError?.code === 'MEDIA_UNAVAILABLE' || apiError?.code === 'MEDIA_STORAGE_UNAVAILABLE') {
       return 'خدمة رفع الصور غير مُعدّة على الخادم. أضيفي إعدادات Cloudinary الثلاثة ثم أعيدي تشغيل الخادم.';
     }
     if (apiError?.code === 'MEDIA_UPLOAD_FAILED') {
@@ -1837,7 +1678,7 @@ export class AdminDashboardPageComponent {
       return 'حجم الصورة أكبر من الحد المسموح على الخادم.';
     }
     if (apiError?.code === 'BAD_REQUEST') {
-      return 'صيغة الصورة غير مدعومة. استخدمي JPG أو PNG أو WEBP أو GIF أو AVIF أو HEIC/HEIF أو BMP أو TIFF.';
+      return 'صيغة الصورة غير مدعومة أو أن محتواها لا يطابق نوع الملف. استخدمي JPG أو PNG أو WEBP أو GIF أو AVIF أو HEIC/HEIF.';
     }
     if (apiError?.code === 'FORBIDDEN') {
       return 'تم رفض طلب الرفع من الخادم. حدّثي الصفحة ثم سجّلي الدخول مرة أخرى.';
@@ -1921,5 +1762,11 @@ export class AdminDashboardPageComponent {
   private clearFeedback(): void {
     this.errorMessage.set('');
     this.successMessage.set('');
+  }
+
+  private apiFailure(message: string): string {
+    return typeof navigator !== 'undefined' && !navigator.onLine
+      ? 'لا يوجد اتصال بالإنترنت. تحققي من الاتصال ثم أعيدي المحاولة.'
+      : message;
   }
 }

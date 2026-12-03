@@ -1,3 +1,5 @@
+@use './app/directives/stacked-scroll';
+
 :root {
   color-scheme: light;
   --page-bg: #f7f3ed;
@@ -92,7 +94,6 @@ body .dashboard .side-bottom a svg { width: 1rem; height: 1rem; fill: none; stro
 
 @media (max-width: 470px) {
   body .dashboard { padding-inline: .6rem; }
-  body .dashboard .demo-banner { font-size: .72rem; }
   body .dashboard .page-heading, body .dashboard .section-heading { align-items: flex-start; flex-direction: column; }
   body .dashboard .stat-grid { gap: .55rem; }
   body .dashboard .stat-card { padding: .8rem; }

@@ -21,6 +21,29 @@ interface SeoPage {
   structuredData?: Record<string, unknown>;
 }
 
+const POLICY_SEO: Record<string, { ar: { title: string; description: string }; en: { title: string; description: string } }> = {
+  privacy: {
+    ar: { title: 'سياسة الخصوصية | RABAH', description: 'مسودة سياسة الخصوصية لمتجر RABAH، قيد اعتماد مالك المتجر والمراجعة القانونية.' },
+    en: { title: 'Privacy Policy | RABAH', description: 'Draft RABAH Store privacy policy, pending store-owner approval and legal review.' },
+  },
+  terms: {
+    ar: { title: 'الشروط والأحكام | RABAH', description: 'مسودة شروط وأحكام متجر RABAH، قيد اعتماد مالك المتجر والمراجعة القانونية.' },
+    en: { title: 'Terms and Conditions | RABAH', description: 'Draft RABAH Store terms and conditions, pending store-owner approval and legal review.' },
+  },
+  returns: {
+    ar: { title: 'الاستبدال والاسترجاع | RABAH', description: 'مسودة سياسة الاستبدال والاسترجاع لمتجر RABAH، قيد اعتماد مالك المتجر.' },
+    en: { title: 'Returns and Exchanges | RABAH', description: 'Draft RABAH Store returns and exchanges policy, pending store-owner approval.' },
+  },
+  shipping: {
+    ar: { title: 'الشحن والتوصيل | RABAH', description: 'مسودة سياسة الشحن والتوصيل لمتجر RABAH، قيد اعتماد مالك المتجر.' },
+    en: { title: 'Shipping and Delivery | RABAH', description: 'Draft RABAH Store shipping and delivery policy, pending store-owner approval.' },
+  },
+  contact: {
+    ar: { title: 'التواصل ودعم العملاء | RABAH', description: 'معلومات التواصل ودعم العملاء لمتجر RABAH، بانتظار اعتماد بيانات المتجر.' },
+    en: { title: 'Contact and Customer Support | RABAH', description: 'RABAH Store contact and customer-support details, pending approved store information.' },
+  },
+};
+
 /**
  * Owns the document-level SEO tags for this client-rendered storefront.
  * Language is deliberately part of the canonical URL so the Arabic and English
@@ -59,6 +82,8 @@ export class SeoService {
       page = this.catalogPage(context);
     } else if (path === '/') {
       page = this.homePage(context);
+    } else if (parts[0] === 'policies' && parts.length === 2 && POLICY_SEO[parts[1]]) {
+      page = this.policyPage(parts[1], context);
     } else {
       page = this.privateOrUtilityPage(path, context);
     }
@@ -181,6 +206,19 @@ export class SeoService {
       // Checkout, accounts, admin, and any unmatched utility route must not
       // compete with the public catalog in search results.
       indexable: false,
+    };
+  }
+
+  private policyPage(slug: string, context: SeoRouteContext): SeoPage {
+    const copy = POLICY_SEO[slug][context.language];
+    return {
+      title: copy.title,
+      description: copy.description,
+      canonicalPath: `/policies/${slug}`,
+      image: '/logo-gold.png',
+      imageAlt: this.storeName(context.storeName),
+      type: 'website',
+      indexable: true,
     };
   }
 

@@ -1,11 +1,12 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { StoreService } from '../services/store.service';
 
 @Component({
   selector: 'app-footer',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink],
   template: `
     <footer class="site-footer" [attr.dir]="store.lang() === 'ar' ? 'rtl' : 'ltr'">
       <div class="container">
@@ -20,6 +21,11 @@ import { StoreService } from '../services/store.service';
             <a href="/">{{ store.lang() === 'ar' ? 'الرئيسية' : 'Home' }}</a>
             <a href="/catalog">{{ store.lang() === 'ar' ? 'التصنيفات' : 'Categories' }}</a>
             <a href="/checkout">{{ store.lang() === 'ar' ? 'إتمام الطلب' : 'Checkout' }}</a>
+            <a routerLink="/policies/privacy">{{ store.lang() === 'ar' ? 'سياسة الخصوصية' : 'Privacy policy' }}</a>
+            <a routerLink="/policies/terms">{{ store.lang() === 'ar' ? 'الشروط والأحكام' : 'Terms and conditions' }}</a>
+            <a routerLink="/policies/returns">{{ store.lang() === 'ar' ? 'الاستبدال والاسترجاع' : 'Returns and exchanges' }}</a>
+            <a routerLink="/policies/shipping">{{ store.lang() === 'ar' ? 'الشحن والتوصيل' : 'Shipping and delivery' }}</a>
+            <a routerLink="/policies/contact">{{ store.lang() === 'ar' ? 'التواصل والدعم' : 'Contact and support' }}</a>
           </nav>
         </div>
         <section class="social-links" [attr.aria-label]="store.lang() === 'ar' ? 'تابعونا وتواصلوا معنا' : 'Follow and contact us'">

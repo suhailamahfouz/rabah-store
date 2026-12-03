@@ -1,29 +1,23 @@
 import { Routes } from '@angular/router';
-import { AuthPageComponent } from './pages/auth-page';
-import { AdminDashboardPageComponent } from './pages/admin-dashboard-page';
 import { adminGuard } from './guards/admin.guard';
-import { CartPageComponent } from './pages/cart-page';
-import { CatalogPageComponent } from './pages/catalog-page';
-import { CheckoutPageComponent } from './pages/checkout-page';
 import { HomePageComponent } from './pages/home-page';
-import { ProductDetailPageComponent } from './pages/product-detail-page';
-import { MyOrdersPageComponent } from './pages/my-orders-page';
-import { TrackOrderPageComponent } from './pages/track-order-page';
 import { customerGuard } from './guards/customer.guard';
 
 export const routes: Routes = [
   { path: '', component: HomePageComponent },
-  { path: 'catalog', component: CatalogPageComponent },
-  { path: 'catalog/:categoryId', component: CatalogPageComponent },
-  { path: 'product/:slug', component: ProductDetailPageComponent },
-  { path: 'cart', component: CartPageComponent },
-  { path: 'checkout', component: CheckoutPageComponent },
-  { path: 'account/orders', component: MyOrdersPageComponent, canActivate: [customerGuard] },
+  { path: 'scroll-preview', loadComponent: () => import('./pages/scroll-preview-page').then((module) => module.ScrollPreviewPageComponent) },
+  { path: 'catalog', loadComponent: () => import('./pages/catalog-page').then((module) => module.CatalogPageComponent) },
+  { path: 'catalog/:categoryId', loadComponent: () => import('./pages/catalog-page').then((module) => module.CatalogPageComponent) },
+  { path: 'product/:slug', loadComponent: () => import('./pages/product-detail-page').then((module) => module.ProductDetailPageComponent) },
+  { path: 'cart', loadComponent: () => import('./pages/cart-page').then((module) => module.CartPageComponent) },
+  { path: 'checkout', loadComponent: () => import('./pages/checkout-page').then((module) => module.CheckoutPageComponent) },
+  { path: 'account/orders', loadComponent: () => import('./pages/my-orders-page').then((module) => module.MyOrdersPageComponent), canActivate: [customerGuard] },
   { path: 'orders', redirectTo: 'account/orders', pathMatch: 'full' },
-  { path: 'track-order', component: TrackOrderPageComponent },
-  { path: 'login', component: AuthPageComponent },
+  { path: 'track-order', loadComponent: () => import('./pages/track-order-page').then((module) => module.TrackOrderPageComponent) },
+  { path: 'policies/:slug', loadComponent: () => import('./pages/store-policy-page').then((module) => module.StorePolicyPageComponent) },
+  { path: 'login', loadComponent: () => import('./pages/auth-page').then((module) => module.AuthPageComponent) },
   { path: 'auth', redirectTo: 'login', pathMatch: 'full' },
   { path: 'admin/login', redirectTo: 'login', pathMatch: 'full' },
-  { path: 'admin', component: AdminDashboardPageComponent, canActivate: [adminGuard] },
+  { path: 'admin', loadComponent: () => import('./pages/admin-dashboard-page').then((module) => module.AdminDashboardPageComponent), canActivate: [adminGuard] },
   { path: '**', redirectTo: '' },
 ];

@@ -4,6 +4,7 @@ import path from 'node:path';
 
 const DEFAULT_SITE_URL = 'https://rabah-store.onrender.com';
 const languages = new Set(['ar', 'en']);
+const policyPaths = ['/policies/privacy', '/policies/terms', '/policies/returns', '/policies/shipping', '/policies/contact'];
 const publicDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../public');
 const siteUrl = normaliseOrigin(process.env.SITE_URL ?? DEFAULT_SITE_URL);
 const sitemapSourceUrl = new URL(
@@ -12,7 +13,7 @@ const sitemapSourceUrl = new URL(
 ).toString();
 
 async function main() {
-  const sitemap = await downloadSitemap();
+  const sitemap = addPolicyUrls(await downloadSitemap());
   validateSitemap(sitemap);
 
   await mkdir(publicDirectory, { recursive: true });
@@ -23,6 +24,29 @@ async function main() {
 
   const urlCount = [...sitemap.matchAll(/<loc>/g)].length;
   console.log(`Generated sitemap.xml (${urlCount} public URLs) and robots.txt for ${siteUrl}.`);
+}
+
+function addPolicyUrls(sitemap) {
+  const existing = new Set([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]));
+  const additions = [];
+  for (const pathname of policyPaths) {
+    const alternateUrls = [...languages].map((language) => new URL(`${pathname}?lang=${language}`, siteUrl).toString());
+    for (const location of alternateUrls) {
+      if (existing.has(location)) continue;
+      const alternates = alternateUrls
+        .map((url, index) => `    <xhtml:link rel="alternate" hreflang="${index === 0 ? 'ar' : 'en'}" href="${url}" />`)
+        .join('\n');
+      additions.push([
+        '  <url>',
+        `    <loc>${location}</loc>`,
+        alternates,
+        `    <xhtml:link rel="alternate" hreflang="x-default" href="${alternateUrls[0]}" />`,
+        '  </url>',
+      ].join('\n'));
+    }
+  }
+  if (!additions.length) return sitemap;
+  return sitemap.replace('</urlset>', `${additions.join('\n')}\n</urlset>`);
 }
 
 async function downloadSitemap() {
@@ -65,7 +89,8 @@ function validatePublicLocation(location) {
   const isPublicPath = url.pathname === '/'
     || url.pathname === '/catalog'
     || /^\/catalog\/[^/]+$/.test(url.pathname)
-    || /^\/product\/[^/]+$/.test(url.pathname);
+    || /^\/product\/[^/]+$/.test(url.pathname)
+    || /^\/policies\/(?:privacy|terms|returns|shipping|contact)$/.test(url.pathname);
   const queryKeys = [...url.searchParams.keys()];
   if (!isPublicPath || queryKeys.length !== 1 || !languages.has(url.searchParams.get('lang') ?? '')) {
     throw new Error(`Sitemap contains a non-public URL: ${location}`);

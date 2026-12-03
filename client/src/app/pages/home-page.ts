@@ -2,21 +2,24 @@ import { HeroMediaComponent } from '../components/hero-media';
 import { StorefrontSkeletonComponent } from '../components/storefront-skeleton';
 import { StorefrontLoadingService } from '../services/storefront-loading.service';
 import { CommonModule } from '@angular/common';
-import { Component, computed, ElementRef, inject, ViewChild } from '@angular/core';
+import { Component, computed, ElementRef, inject, Input, ViewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CategoryCardComponent } from '../components/category-card';
 import { StoreService } from '../services/store.service';
 import { CategoryService } from '../services/category.service';
 import { ProductService } from '../services/product.service';
+import { StackedScrollDirective } from '../directives/stacked-scroll.directive';
 
 @Component({
   selector: 'app-home-page',
   standalone: true,
-  imports: [HeroMediaComponent, StorefrontSkeletonComponent, CommonModule, RouterLink, CategoryCardComponent],
+  imports: [HeroMediaComponent, StorefrontSkeletonComponent, CommonModule, RouterLink, CategoryCardComponent, StackedScrollDirective],
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',
 })
 export class HomePageComponent {
+  /** Enables the mobile-only sticky-stacking treatment used by /scroll-preview. */
+  @Input() stackedPreview = false;
   readonly network = inject(StorefrontLoadingService);
   private readonly store = inject(StoreService);
   private readonly productsApi = inject(ProductService);
