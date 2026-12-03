@@ -1,9 +1,11 @@
 import path from 'node:path';
 import express from 'express';
+import type { RequestHandler } from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { env } from './config/env.js';
+import { connectDb } from './config/db.js';
 import { apiLimiter } from './middleware/rateLimit.js';
 import { noSqlSanitize } from './middleware/sanitize.js';
 import { csrfGuard } from './middleware/csrf.js';
@@ -13,6 +15,10 @@ import { orderRouter } from './routes/order.routes.js';
 import { authRouter } from './routes/auth.routes.js';
 import { adminRouter } from './routes/admin.routes.js';
 import { seoRouter } from './routes/seo.routes.js';
+
+const ensureDatabaseConnection: RequestHandler = (_req, _res, next) => {
+  void connectDb().then(() => next(), next);
+};
 
 export function createApp() {
   const app = express();
@@ -25,6 +31,9 @@ export function createApp() {
       contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } }, // pure JSON API
     }),
   );
+  // Render connects during its explicit server startup. Vercel invokes the
+  // exported Express handler directly, so it connects lazily per warm runtime.
+  app.use(ensureDatabaseConnection);
   app.use(cors({
     origin(origin, callback) {
       // Requests without an Origin are non-browser/server-to-server requests.
@@ -69,3 +78,8 @@ export function createApp() {
   app.use(errorHandler);
   return app;
 }
+
+// Vercel requires the module's default export to be a request handler. Keeping
+// createApp named preserves Render's existing process-based startup path.
+const app = createApp();
+export default app;

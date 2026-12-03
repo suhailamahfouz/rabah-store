@@ -2,6 +2,7 @@
   "name": "rabah-server",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "description": "RABAH online store API (independent from any physical-shop system)",
   "main": "dist/server.js",
   "engines": {
