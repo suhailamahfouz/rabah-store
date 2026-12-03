@@ -11,6 +11,7 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc -p tsconfig.json",
+    "vercel-build": "npm run build",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "node --import tsx --test src/services/shipping.service.test.ts src/services/seo.service.test.ts src/services/order-lifecycle.test.ts src/validators/product-variants.test.ts src/validators/request-contracts.test.ts src/models/order-customer-id.test.ts src/controllers/order.controller.test.ts src/controllers/auth.controller.test.ts src/middleware/auth.test.ts src/middleware/authorization.test.ts src/security-hardening.test.ts src/controllers/proof.controller.test.ts",
