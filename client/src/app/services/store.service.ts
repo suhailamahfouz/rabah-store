@@ -20,6 +20,14 @@ interface PublicStoreSettings {
   shipping?: { enabled: boolean; freeShipping: { enabled: boolean; threshold: number }; zones: Array<{ governorates: string[]; areas: string[]; isActive: boolean }> };
 }
 
+export interface CartNotification {
+  id: number;
+  productId: string;
+  productName: string;
+  color?: string;
+  quantity: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class StoreService {
   private readonly http = inject(HttpClient);
@@ -53,7 +61,8 @@ export class StoreService {
   });
   readonly settingsError = signal('');
   readonly cart = signal<CartItem[]>([]);
-  readonly cartNotification = signal<{ id: number; productName: string } | null>(null);
+  /** The item most recently added; consumed by the global mini-cart drawer. */
+  readonly cartNotification = signal<CartNotification | null>(null);
   readonly wishlist = signal<string[]>([]);
   readonly currency = computed(() => {
     const currency = this.storeSettings().currency;
@@ -76,7 +85,6 @@ export class StoreService {
   /** Best Sellers are explicitly selected in the admin product form. */
   readonly featuredProducts = computed(() => this.products().filter((product) => product.isBestSeller).slice(0, 6));
   private notificationId = 0;
-  private notificationTimeout?: ReturnType<typeof setTimeout>;
 
   constructor() {
     const urlLanguage = new URLSearchParams(globalThis.location?.search ?? '').get('lang');
@@ -221,15 +229,16 @@ export class StoreService {
     this.persistCart();
     const notification = {
       id: ++this.notificationId,
-      productName: this.getProductById(productId)?.name[this.lang()] ?? '',
+      productId: product.id,
+      productName: product.name[this.lang()],
+      color,
+      quantity,
     };
     this.cartNotification.set(notification);
-    if (this.notificationTimeout) clearTimeout(this.notificationTimeout);
-    this.notificationTimeout = setTimeout(() => {
-      if (this.cartNotification()?.id === notification.id) {
-        this.cartNotification.set(null);
-      }
-    }, 2800);
+  }
+
+  dismissCartNotification(): void {
+    this.cartNotification.set(null);
   }
 
   updateQuantity(productId: string, quantity: number, color?: string, variantId?: string): void {

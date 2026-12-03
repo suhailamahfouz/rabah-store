@@ -1,0 +1,25 @@
+name = "rabah-api-gateway"
+main = "src/index.ts"
+compatibility_date = "2026-12-03"
+workers_dev = true
+
+# There are deliberately no `routes` here. Deploying this project creates or
+# updates only the workers.dev Worker; attaching a production route is a
+# separate, reversible cutover step documented in README.md.
+
+[observability]
+enabled = true
+
+[vars]
+UPLOAD_MAX_BYTES = "4194304"
+UPSTREAM_TIMEOUT_MS = "10000"
+CIRCUIT_FAILURE_THRESHOLD = "3"
+CIRCUIT_COOLDOWN_MS = "30000"
+
+[[durable_objects.bindings]]
+name = "CIRCUIT_BREAKER"
+class_name = "CircuitBreaker"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["CircuitBreaker"]

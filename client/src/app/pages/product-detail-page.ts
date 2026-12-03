@@ -169,20 +169,42 @@ import { StoreService } from '../services/store.service';
           >
         </div>
 
-        <section class="product-colors" *ngIf="selectedProduct.colorOptions?.length">
-          <p class="colors-label">
-            {{ lang() === 'ar' ? 'اللون' : 'Colour' }}
-            <span *ngIf="chosenColor()">— {{ chosenColor()!.name[lang()] }}</span>
-          </p>
-          <app-color-swatches
-            [colors]="selectedProduct.colorOptions!"
-            [selected]="[selectedColor()]"
-            [lang]="lang()"
-            (choose)="selectedColor.set($event.hex)"
-          />
-        </section>
+        <p class="description">{{ selectedProduct.description[lang()] }}</p>
+        <button type="button" class="share-button" (click)="shareProduct(selectedProduct)">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 16V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v7h14v-7"></path></svg
+          >{{ lang() === 'ar' ? 'مشاركة' : 'Share' }}
+        </button>
+        <p class="share-status" *ngIf="shareMessage()" role="status">{{ shareMessage() }}</p>
+        <div class="feature-list" *ngIf="selectedProduct.features.length">
+          <div *ngFor="let feature of selectedProduct.features" class="feature-item">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"></path></svg
+            ><span>{{ feature[lang()] }}</span>
+          </div>
+        </div>
+      </div>
 
-        <div class="purchase-area">
+      <aside class="sticky-purchase" [attr.aria-label]="lang() === 'ar' ? 'خيارات شراء المنتج' : 'Product purchase options'">
+        <div class="sticky-purchase-inner">
+          <div class="sticky-price" aria-live="polite">
+            <span>{{ lang() === 'ar' ? 'السعر' : 'Price' }}</span>
+            <strong>{{ selectedProduct.price }} {{ currency() }}</strong>
+            <small *ngIf="selectedProduct.originalPrice">{{ selectedProduct.originalPrice }} {{ currency() }}</small>
+          </div>
+
+          <section class="sticky-colors" *ngIf="selectedProduct.colorOptions?.length">
+            <p class="colors-label">
+              {{ lang() === 'ar' ? 'اللون' : 'Colour' }}
+              <span *ngIf="chosenColor()">— {{ chosenColor()!.name[lang()] }}</span>
+            </p>
+            <app-color-swatches
+              [colors]="selectedProduct.colorOptions!"
+              [selected]="[selectedColor()]"
+              [lang]="lang()"
+              (choose)="selectedColor.set($event.hex)"
+            />
+          </section>
+
           <div class="quantity-block">
             <span>{{ lang() === 'ar' ? 'الكمية' : 'Quantity' }}</span>
             <div class="qty-selector">
@@ -205,6 +227,7 @@ import { StoreService } from '../services/store.service';
               </button>
             </div>
           </div>
+
           <div class="action-buttons">
             <button
               type="button"
@@ -225,21 +248,7 @@ import { StoreService } from '../services/store.service';
           </div>
         </div>
         <p class="purchase-status" role="status" *ngIf="!canAddToCart()">{{ purchaseStatus() }}</p>
-
-        <p class="description">{{ selectedProduct.description[lang()] }}</p>
-        <button type="button" class="share-button" (click)="shareProduct(selectedProduct)">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 16V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v7h14v-7"></path></svg
-          >{{ lang() === 'ar' ? 'مشاركة' : 'Share' }}
-        </button>
-        <p class="share-status" *ngIf="shareMessage()" role="status">{{ shareMessage() }}</p>
-        <div class="feature-list" *ngIf="selectedProduct.features.length">
-          <div *ngFor="let feature of selectedProduct.features" class="feature-item">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"></path></svg
-            ><span>{{ feature[lang()] }}</span>
-          </div>
-        </div>
-      </div>
+      </aside>
     </section>
 
     <section
@@ -281,7 +290,7 @@ import { StoreService } from '../services/store.service';
     `
       :host {
         display: block;
-        padding-bottom: 4.5rem;
+        padding-bottom: calc(11.5rem + env(safe-area-inset-bottom));
       }
       .container {
         width: min(1240px, calc(100% - 2.5rem));
@@ -565,9 +574,56 @@ import { StoreService } from '../services/store.service';
         font-size: 0.92rem;
         text-decoration: line-through;
       }
-      .product-colors {
-        padding: 1.15rem 0 1.35rem;
-        border-top: 1px solid #ddd4cc;
+      .sticky-purchase {
+        position: fixed;
+        z-index: 40;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        padding: 0.8rem 1.25rem calc(0.8rem + env(safe-area-inset-bottom));
+        border-top: 1px solid #d8cec5;
+        background: rgb(255 253 249 / 0.96);
+        box-shadow: 0 -10px 28px rgb(49 37 31 / 0.12);
+        backdrop-filter: blur(14px);
+      }
+      .sticky-purchase-inner {
+        display: grid;
+        grid-template-areas: 'price colors quantity actions';
+        grid-template-columns: minmax(130px, 0.55fr) minmax(180px, 1.1fr) minmax(130px, 0.52fr) minmax(235px, 0.92fr);
+        align-items: center;
+        gap: 1rem;
+        width: min(1240px, 100%);
+        margin: 0 auto;
+      }
+      .sticky-price {
+        display: grid;
+        grid-area: price;
+        grid-template-columns: auto 1fr;
+        align-items: baseline;
+        column-gap: 0.55rem;
+        color: #4a403d;
+      }
+      .sticky-price > span {
+        grid-column: 1 / -1;
+        margin-bottom: 0.2rem;
+        color: #786d66;
+        font-size: 0.73rem;
+      }
+      .sticky-price strong {
+        color: #29221f;
+        font-size: 1.15rem;
+        letter-spacing: 0.045em;
+      }
+      .sticky-price small {
+        color: #968b84;
+        font-size: 0.78rem;
+        text-decoration: line-through;
+      }
+      .sticky-colors {
+        grid-area: colors;
+        min-width: 0;
+        padding-inline: 1rem;
+        border-inline: 1px solid #e4dbd3;
       }
       .colors-label {
         margin: 0 0 0.85rem;
@@ -577,13 +633,8 @@ import { StoreService } from '../services/store.service';
       .colors-label span {
         color: #867871;
       }
-      .purchase-area {
-        display: grid;
-        grid-template-columns: minmax(130px, 0.45fr) 1fr;
-        align-items: end;
-        gap: 1.1rem;
-      }
       .quantity-block {
+        grid-area: quantity;
         display: grid;
         gap: 0.65rem;
         color: #4a403d;
@@ -620,7 +671,9 @@ import { StoreService } from '../services/store.service';
         font-size: 1rem;
       }
       .action-buttons {
+        grid-area: actions;
         display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 0.6rem;
       }
       .action-buttons button {
@@ -655,7 +708,8 @@ import { StoreService } from '../services/store.service';
         opacity: 0.48;
       }
       .purchase-status {
-        margin: 0.75rem 0 0;
+        width: min(1240px, 100%);
+        margin: 0.5rem auto 0;
         color: #9b554e;
         font-size: 0.82rem;
         line-height: 1.65;
@@ -780,6 +834,9 @@ import { StoreService } from '../services/store.service';
         letter-spacing: 0.05em;
       }
       @media (max-width: 900px) {
+        :host {
+          padding-bottom: calc(13rem + env(safe-area-inset-bottom));
+        }
         .product-page {
           grid-template-columns: 1fr;
           gap: 2.25rem;
@@ -793,10 +850,16 @@ import { StoreService } from '../services/store.service';
         .related-grid {
           grid-template-columns: repeat(2, minmax(0, 1fr));
         }
+        .sticky-purchase-inner {
+          grid-template-areas:
+            'price colors actions'
+            'price quantity actions';
+          grid-template-columns: minmax(120px, 0.5fr) minmax(0, 1fr) minmax(210px, 0.8fr);
+        }
       }
       @media (max-width: 560px) {
         :host {
-          padding-bottom: 3rem;
+          padding-bottom: calc(18rem + env(safe-area-inset-bottom));
         }
         .container {
           width: min(100% - 1.5rem, 560px);
@@ -834,11 +897,41 @@ import { StoreService } from '../services/store.service';
         .price-row {
           margin-bottom: 1.45rem;
         }
-        .purchase-area {
-          grid-template-columns: 1fr;
+        .sticky-purchase {
+          padding: 0.6rem 0.75rem calc(0.6rem + env(safe-area-inset-bottom));
+        }
+        .sticky-purchase-inner {
+          grid-template-areas:
+            'price quantity'
+            'colors colors'
+            'actions actions';
+          grid-template-columns: minmax(0, 1fr) minmax(9rem, 0.5fr);
+          gap: 0.55rem 0.75rem;
+        }
+        .sticky-price {
+          align-self: center;
+        }
+        .sticky-price > span {
+          display: none;
+        }
+        .sticky-colors {
+          padding: 0.45rem 0 0.25rem;
+          border-top: 1px solid #e4dbd3;
+          border-inline: 0;
+        }
+        .colors-label {
+          margin-bottom: 0.35rem;
         }
         .quantity-block {
-          max-width: 10.5rem;
+          gap: 0.35rem;
+        }
+        .qty-selector,
+        .action-buttons button {
+          min-height: 3rem;
+        }
+        .purchase-status {
+          margin-top: 0.35rem;
+          font-size: 0.75rem;
         }
         .related-products {
           padding-top: 0.5rem;

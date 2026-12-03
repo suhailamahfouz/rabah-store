@@ -53,6 +53,32 @@ describe('ProductDetailPageComponent general inventory', () => {
     expect(fixture.componentInstance.selectedColor()).toBe('');
   });
 
+  it('keeps the price, colour, quantity, and add-to-cart action together in the sticky purchase bar', () => {
+    currentProduct = {
+      ...product,
+      colorOptions: [
+        { hex: '#111111', name: { ar: 'Black', en: 'Black' } },
+        { hex: '#FFFFFF', name: { ar: 'White', en: 'White' } },
+      ],
+    };
+    const fixture = TestBed.createComponent(ProductDetailPageComponent);
+    fixture.detectChanges();
+    const purchaseBar = fixture.nativeElement.querySelector('.sticky-purchase') as HTMLElement;
+
+    expect(purchaseBar.textContent).toContain('Price');
+    expect(purchaseBar.textContent).toContain('100 EGP');
+    expect(purchaseBar.querySelector('app-color-swatches')).not.toBeNull();
+    expect(purchaseBar.querySelector('.qty-selector')).not.toBeNull();
+    expect(purchaseBar.querySelector('.primary-btn')?.textContent).toContain('Add to cart');
+
+    (purchaseBar.querySelector('app-color-swatches button') as HTMLButtonElement).click();
+    (purchaseBar.querySelectorAll('.qty-selector button')[1] as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (purchaseBar.querySelector('.primary-btn') as HTMLButtonElement).click();
+
+    expect(addToCartCall).toEqual(['product-1', 2, '#111111']);
+  });
+
   it('adds directly without a color choice and respects general stock', () => {
     const component = TestBed.createComponent(ProductDetailPageComponent).componentInstance;
     expect(component.canAddToCart()).toBe(true);

@@ -1,84 +1,295 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { StoreService } from '../services/store.service';
 
 @Component({
   selector: 'app-cart-notification',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink],
   template: `
-    <div
-      class="cart-notification"
-      *ngIf="store.cartNotification() as notification"
-      [attr.dir]="store.lang() === 'ar' ? 'rtl' : 'ltr'"
-      role="status"
-      aria-live="polite"
-    >
-      <span class="notification-check" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"></path></svg>
-      </span>
-      <span class="notification-copy">
-        <strong>{{ store.lang() === 'ar' ? 'اتضافت للسلة' : 'Added to your cart' }}</strong>
-        <span>{{ notification.productName }}</span>
-      </span>
-    </div>
+    <ng-container *ngIf="store.cartNotification() as notification">
+      <button
+        class="mini-cart-backdrop"
+        type="button"
+        [attr.aria-label]="store.lang() === 'ar' ? 'إغلاق سلة التسوق المصغرة' : 'Close mini cart'"
+        (click)="dismiss()"
+      ></button>
+
+      <aside
+        class="mini-cart-drawer"
+        role="dialog"
+        aria-modal="true"
+        tabindex="-1"
+        [attr.dir]="store.lang() === 'ar' ? 'rtl' : 'ltr'"
+        [attr.aria-label]="store.lang() === 'ar' ? 'تمت الإضافة إلى السلة' : 'Added to your cart'"
+        (keydown.escape)="dismiss()"
+      >
+        <header class="mini-cart-header">
+          <div>
+            <p class="mini-cart-kicker">{{ store.lang() === 'ar' ? 'تمت الإضافة إلى السلة' : 'Added to your cart' }}</p>
+            <h2>{{ store.lang() === 'ar' ? 'سلة التسوق' : 'Shopping bag' }}</h2>
+          </div>
+          <button
+            class="mini-cart-close"
+            type="button"
+            autofocus
+            (click)="dismiss()"
+            [attr.aria-label]="store.lang() === 'ar' ? 'إغلاق' : 'Close'"
+          >
+            ×
+          </button>
+        </header>
+
+        <div class="mini-cart-success" role="status" aria-live="polite">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"></path></svg>
+          <span>{{ store.lang() === 'ar' ? 'المنتج محفوظ في سلتك' : 'Your item is saved in your bag' }}</span>
+        </div>
+
+        <article class="mini-cart-item" *ngIf="addedProduct() as product; else productUnavailable">
+          <div class="mini-cart-image">
+            <img *ngIf="product.images[0]; else imagePlaceholder" [src]="product.images[0]" [alt]="product.name[store.lang()]" />
+            <ng-template #imagePlaceholder><span aria-hidden="true">R</span></ng-template>
+          </div>
+          <div class="mini-cart-copy">
+            <strong>{{ product.name[store.lang()] }}</strong>
+            <p *ngIf="notification.color" class="mini-cart-colour">
+              <span [style.background-color]="notification.color" aria-hidden="true"></span>
+              {{ store.lang() === 'ar' ? 'اللون:' : 'Colour:' }} {{ store.colorName(product, notification.color) }}
+            </p>
+            <div class="mini-cart-price">
+              <span>{{ product.price }} {{ store.currency() }}</span>
+              <small>{{ store.lang() === 'ar' ? 'الكمية' : 'Qty' }} {{ notification.quantity }}</small>
+            </div>
+          </div>
+        </article>
+
+        <ng-template #productUnavailable>
+          <p class="mini-cart-item-unavailable">{{ notification.productName }}</p>
+        </ng-template>
+
+        <div class="mini-cart-summary">
+          <span>{{ store.lang() === 'ar' ? 'إجمالي السلة' : 'Cart subtotal' }}</span>
+          <strong>{{ store.subtotal }} {{ store.currency() }}</strong>
+        </div>
+
+        <a routerLink="/checkout" class="mini-cart-checkout" (click)="dismiss()">
+          {{ store.lang() === 'ar' ? 'إتمام الطلب' : 'Proceed to checkout' }}
+          <span aria-hidden="true">←</span>
+        </a>
+        <button type="button" class="mini-cart-continue" (click)="dismiss()">
+          {{ store.lang() === 'ar' ? 'متابعة التسوق' : 'Continue shopping' }}
+        </button>
+      </aside>
+    </ng-container>
   `,
   styles: [`
-    .cart-notification {
+    :host { display: contents; }
+    .mini-cart-backdrop {
       position: fixed;
-      z-index: 100;
-      top: max(1rem, env(safe-area-inset-top));
-      left: 50%;
-      display: flex;
-      max-width: min(24rem, calc(100vw - 2rem));
-      align-items: center;
-      gap: .75rem;
-      padding: .9rem 1.1rem;
-      border: 1px solid #18864b;
-      border-radius: 1rem;
-      background: #e9f8ef;
-      color: #14532d;
-      box-shadow: 0 12px 36px rgba(20, 83, 45, .2);
-      transform: translateX(-50%);
-      animation: cart-notification-in 180ms ease-out;
+      z-index: 90;
+      inset: 0;
+      border: 0;
+      background: rgb(35 27 24 / 0.42);
+      cursor: default;
+      animation: mini-cart-backdrop-in 180ms ease-out;
     }
-    .notification-check {
+    .mini-cart-drawer {
+      position: fixed;
+      z-index: 91;
+      inset-block: 0;
+      inset-inline-end: 0;
+      display: flex;
+      width: min(27.5rem, 100vw);
+      flex-direction: column;
+      overflow-y: auto;
+      padding: max(1.25rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right)) max(1.4rem, env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left));
+      border-inline-start: 1px solid #ded4cb;
+      background: #fffdf9;
+      box-shadow: -18px 0 48px rgb(42 29 24 / 0.22);
+      color: #312925;
+      animation: mini-cart-drawer-in 220ms cubic-bezier(.2, .8, .2, 1);
+    }
+    .mini-cart-header {
+      display: flex;
+      align-items: start;
+      justify-content: space-between;
+      gap: 1rem;
+      padding-bottom: 1.25rem;
+      border-bottom: 1px solid #e9dfd7;
+    }
+    .mini-cart-kicker {
+      margin: 0 0 .35rem;
+      color: #5b7d65;
+      font-size: .73rem;
+      font-weight: 700;
+      letter-spacing: .055em;
+      text-transform: uppercase;
+    }
+    .mini-cart-header h2 {
+      margin: 0;
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 1.85rem;
+      font-weight: 400;
+      line-height: 1;
+    }
+    .mini-cart-close {
       display: grid;
-      width: 2rem;
-      height: 2rem;
+      width: 2.35rem;
+      height: 2.35rem;
       flex: 0 0 auto;
       place-items: center;
+      padding: 0;
+      border: 1px solid #d8cec5;
       border-radius: 50%;
-      background: #18864b;
-      color: #fff;
+      background: transparent;
+      color: #3c312d;
+      font-size: 1.45rem;
+      line-height: 1;
+      cursor: pointer;
     }
-    .notification-check svg {
+    .mini-cart-close:hover { background: #f3ece6; }
+    .mini-cart-success {
+      display: flex;
+      align-items: center;
+      gap: .55rem;
+      margin: 1.15rem 0;
+      color: #29704a;
+      font-size: .85rem;
+    }
+    .mini-cart-success svg {
       width: 1.15rem;
       height: 1.15rem;
+      flex: 0 0 auto;
       fill: none;
       stroke: currentColor;
       stroke-linecap: round;
       stroke-linejoin: round;
-      stroke-width: 2;
+      stroke-width: 2.2;
     }
-    .notification-copy { display: grid; gap: .2rem; min-width: 0; }
-    .notification-copy strong { font-size: .9rem; }
-    .notification-copy > span {
+    .mini-cart-item {
+      display: grid;
+      grid-template-columns: 6.25rem minmax(0, 1fr);
+      gap: .95rem;
+      align-items: start;
+      padding: 1rem 0;
+      border-block: 1px solid #e9dfd7;
+    }
+    .mini-cart-image {
+      display: grid;
+      width: 6.25rem;
+      aspect-ratio: .84;
+      place-items: center;
       overflow: hidden;
-      color: #38734e;
-      font-size: .78rem;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      border-radius: .75rem;
+      background: #eee6de;
+      color: #80675a;
+      font-family: Georgia, serif;
+      font-size: 1.5rem;
     }
-    @keyframes cart-notification-in {
-      from { opacity: 0; transform: translate(-50%, -.5rem); }
-      to { opacity: 1; transform: translate(-50%, 0); }
+    .mini-cart-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .mini-cart-copy { min-width: 0; }
+    .mini-cart-copy strong {
+      display: block;
+      overflow: hidden;
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 1.08rem;
+      font-weight: 400;
+      line-height: 1.35;
+      text-overflow: ellipsis;
+    }
+    .mini-cart-colour {
+      display: flex;
+      align-items: center;
+      gap: .45rem;
+      margin: .6rem 0 0;
+      color: #6e635d;
+      font-size: .79rem;
+    }
+    .mini-cart-colour span {
+      width: .85rem;
+      height: .85rem;
+      flex: 0 0 auto;
+      border: 1px solid #0002;
+      border-radius: 50%;
+    }
+    .mini-cart-price {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: .65rem;
+      margin-top: .9rem;
+    }
+    .mini-cart-price span { color: #402e29; font-size: .91rem; font-weight: 700; letter-spacing: .035em; }
+    .mini-cart-price small { color: #756a63; font-size: .76rem; }
+    .mini-cart-item-unavailable {
+      margin: 0;
+      padding: 1rem 0;
+      border-block: 1px solid #e9dfd7;
+      color: #5f534d;
+    }
+    .mini-cart-summary {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 1.25rem 0;
+      color: #514640;
+      font-size: .87rem;
+    }
+    .mini-cart-summary strong { color: #302723; font-size: 1.03rem; letter-spacing: .04em; }
+    .mini-cart-checkout,
+    .mini-cart-continue {
+      display: flex;
+      width: 100%;
+      min-height: 3.35rem;
+      align-items: center;
+      justify-content: center;
+      gap: .65rem;
+      border-radius: .72rem;
+      font: inherit;
+      font-size: .91rem;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .mini-cart-checkout {
+      border: 1px solid #302924;
+      background: #302924;
+      color: #fffdf9;
+    }
+    .mini-cart-checkout span { font-size: 1.05rem; }
+    [dir='rtl'] .mini-cart-checkout span { transform: rotate(180deg); }
+    .mini-cart-checkout:hover { background: #4b3b33; }
+    .mini-cart-continue {
+      margin-top: .65rem;
+      border: 1px solid #d8cec5;
+      background: transparent;
+      color: #463a35;
+    }
+    .mini-cart-continue:hover { background: #f3ece6; }
+    .mini-cart-close:focus-visible,
+    .mini-cart-checkout:focus-visible,
+    .mini-cart-continue:focus-visible { outline: 2px solid #651d32; outline-offset: 3px; }
+    @keyframes mini-cart-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes mini-cart-drawer-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
+    [dir='rtl'].mini-cart-drawer { animation-name: mini-cart-drawer-in-rtl; box-shadow: 18px 0 48px rgb(42 29 24 / 0.22); }
+    @keyframes mini-cart-drawer-in-rtl { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+    @media (max-width: 460px) {
+      .mini-cart-drawer { width: 100vw; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .cart-notification { animation: none; }
+      .mini-cart-backdrop, .mini-cart-drawer { animation: none; }
     }
   `],
 })
 export class CartNotificationComponent {
   readonly store = inject(StoreService);
+  readonly addedProduct = computed(() => {
+    const notification = this.store.cartNotification();
+    return notification ? this.store.getProductById(notification.productId) : undefined;
+  });
+
+  dismiss(): void {
+    this.store.dismissCartNotification();
+  }
 }

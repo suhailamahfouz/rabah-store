@@ -32,6 +32,9 @@ describe('Cart color selections', () => {
     store.addToCart('p1', 1, '#111111');
     store.addToCart('p1', 1, '#FFFFFF');
     store.addToCart('p1', 1, '#111111');
+    expect(store.cartNotification()).toMatchObject({
+      productId: 'p1', color: '#111111', quantity: 1, productName: 'شنطة',
+    });
     expect(store.cart()).toHaveLength(2);
     expect(store.cart()[0].quantity).toBe(2);
     store.updateQuantity('p1', 2, '#FFFFFF');

@@ -1,0 +1,4 @@
+# Copy to .dev.vars for local `wrangler dev`. Do not commit .dev.vars.
+# Production values are Worker secrets, set with `wrangler secret put`.
+PRIMARY_ORIGIN=https://rabah-store-api.vercel.app
+FALLBACK_ORIGIN=https://rabah-store-api.onrender.com
