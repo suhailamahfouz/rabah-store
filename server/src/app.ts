@@ -1,7 +1,7 @@
 import path from 'node:path';
 import express from 'express';
 import type { RequestHandler } from 'express';
-import helmet from 'helmet';
+import { default as helmet } from 'helmet';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { env } from './config/env.js';
