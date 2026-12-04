@@ -6,6 +6,7 @@ import { HomePageComponent } from './home-page';
   selector: 'app-scroll-preview-page',
   standalone: true,
   imports: [HomePageComponent],
+  styles: [':host { display: block; }'],
   template: '<app-home-page [stackedPreview]="true"></app-home-page>',
 })
 export class ScrollPreviewPageComponent {}

@@ -1,23 +1,59 @@
-/* Preview only: opaque short panels stack below the existing site header.
-   This is intentionally not scoped to a viewport width so the preview can be
-   reviewed from a desktop browser as well as a phone. */
+/* Preview only: opaque short panels stack at the viewport edge. This is
+   intentionally not scoped to a viewport width so it can be reviewed from a
+   desktop browser as well as a phone. */
 .scroll-preview {
   position: relative;
   isolation: isolate;
   background: #f7f3ed;
-  --scroll-preview-header-height: 109px;
+  --stack-top: 0px;
+  --stack-header-height: 0px;
+  margin-block-start: calc(-1 * var(--stack-header-height));
+}
+
+.home-page.scroll-preview {
+  display: flex;
+  flex-direction: column;
+}
+
+.home-page.scroll-preview::after {
+  content: '';
+  display: block;
+  order: 5;
+  height: 100vh;
+  height: 100svh;
+  flex: 0 0 auto;
+}
+
+.home-page.scroll-preview > .hero {
+  order: 0;
+}
+
+.home-page.scroll-preview > .site-promo {
+  order: 1;
+}
+
+.home-page.scroll-preview > .categories-section {
+  order: 2;
+}
+
+.home-page.scroll-preview > .curated-section {
+  order: 3;
+}
+
+.home-page.scroll-preview > .featured-collection-visual {
+  order: 4;
 }
 
 .home-page.scroll-preview > .hero,
 .home-page.scroll-preview > .site-promo,
 .home-page.scroll-preview > .featured-collection-visual {
   position: sticky;
-  top: var(--scroll-preview-header-height);
+  top: var(--stack-top, 0);
   box-sizing: border-box;
-  height: calc(100vh - var(--scroll-preview-header-height));
-  height: calc(100svh - var(--scroll-preview-header-height));
-  min-height: calc(100vh - var(--scroll-preview-header-height));
-  min-height: calc(100svh - var(--scroll-preview-header-height));
+  height: 100vh;
+  height: 100svh;
+  min-height: 100vh;
+  min-height: 100svh;
   overflow: hidden;
   isolation: isolate;
 }
@@ -62,10 +98,17 @@
 }
 
 .home-page.scroll-preview > .categories-section {
-  position: relative;
-  z-index: 5;
+  z-index: 2;
   isolation: isolate;
+  position: sticky;
+  top: var(--stack-top, 0);
+  box-sizing: border-box;
   width: 100%;
+  height: 100vh;
+  height: 100svh;
+  min-height: 100vh;
+  min-height: 100svh;
+  flex-shrink: 0;
   margin: 0;
   padding: 3.5rem 1.25rem calc(3.5rem + env(safe-area-inset-bottom));
   background: #fffdf9;
@@ -74,21 +117,20 @@
 
 .home-page.scroll-preview > .site-promo img,
 .home-page.scroll-preview > .featured-collection-visual img {
-  max-height: calc(100vh - var(--scroll-preview-header-height) - 1.5rem - env(safe-area-inset-bottom));
-  max-height: calc(100svh - var(--scroll-preview-header-height) - 1.5rem - env(safe-area-inset-bottom));
+  max-height: calc(100vh - var(--stack-top, 0) - 1.5rem - env(safe-area-inset-bottom));
+  max-height: calc(100svh - var(--stack-top, 0) - 1.5rem - env(safe-area-inset-bottom));
   object-fit: contain;
 }
 
-@media (max-width: 640px) {
-  .scroll-preview {
-    --scroll-preview-header-height: 97px;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
+  .home-page.scroll-preview::after {
+    display: none;
+  }
+
   .home-page.scroll-preview > .hero,
   .home-page.scroll-preview > .site-promo,
-  .home-page.scroll-preview > .featured-collection-visual {
+  .home-page.scroll-preview > .featured-collection-visual,
+  .home-page.scroll-preview > .categories-section {
     position: relative;
     top: auto;
     height: auto;

@@ -13,7 +13,7 @@ export class StackedScrollDirective implements AfterViewInit, OnDestroy {
   private readonly updateHeaderHeight = (): void => {
     if (!this.header) return;
     this.element.nativeElement.style.setProperty(
-      '--scroll-preview-header-height',
+      '--stack-header-height',
       `${this.header.getBoundingClientRect().height}px`,
     );
   };
@@ -45,7 +45,7 @@ export class StackedScrollDirective implements AfterViewInit, OnDestroy {
     if (this.listeningForResize) {
       window.removeEventListener('resize', this.updateHeaderHeight);
     }
-    this.element.nativeElement.style.removeProperty('--scroll-preview-header-height');
+    this.element.nativeElement.style.removeProperty('--stack-header-height');
   }
 
   private observeHeader(): void {
@@ -57,14 +57,12 @@ export class StackedScrollDirective implements AfterViewInit, OnDestroy {
     }
     if (!this.enabled) {
       this.header = undefined;
-      this.element.nativeElement.style.removeProperty('--scroll-preview-header-height');
+      this.element.nativeElement.style.removeProperty('--stack-header-height');
       return;
     }
 
     this.header = document.querySelector<HTMLElement>('.site-header') ?? undefined;
-    if (!this.header) {
-      throw new Error('The stacked scroll preview requires the site header.');
-    }
+    if (!this.header) return;
 
     this.updateHeaderHeight();
     if (typeof ResizeObserver === 'undefined') {
