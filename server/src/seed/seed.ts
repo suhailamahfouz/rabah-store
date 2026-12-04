@@ -3,8 +3,10 @@ import { env } from "../config/env.js";
 import { connectDb } from "../config/db.js";
 import { Category, Product, Settings, Subscriber } from "../models/index.js";
 import { CATEGORIES, PRODUCTS } from "./data.js";
+import { assertDemoSeedTarget } from "./guard.js";
 
 async function main() {
+  assertDemoSeedTarget();
   await connectDb();
 
   await Promise.all([
@@ -79,6 +81,6 @@ async function main() {
 }
 
 main().catch((e) => {
-  console.error("Seed failed", e);
+  console.error("Demo seed failed", { name: e instanceof Error ? e.name : "Error" });
   process.exit(1);
 });

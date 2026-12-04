@@ -5,6 +5,14 @@ export interface SitemapEntry {
   lastModified?: Date;
 }
 
+export const POLICY_PATHS = [
+  '/policies/privacy',
+  '/policies/terms',
+  '/policies/returns',
+  '/policies/shipping',
+  '/policies/contact',
+] as const;
+
 /** Returns only public storefront routes; inactive and demo records never leak into a sitemap. */
 export async function listSitemapEntries(): Promise<SitemapEntry[]> {
   const categories = await Category.find({ isActive: true })
@@ -20,6 +28,7 @@ export async function listSitemapEntries(): Promise<SitemapEntry[]> {
   return [
     { path: '/' },
     { path: '/catalog' },
+    ...POLICY_PATHS.map((path) => ({ path })),
     ...categories.map((category) => ({
       path: `/catalog/${encodeURIComponent(category.slug)}`,
       lastModified: category.updatedAt,

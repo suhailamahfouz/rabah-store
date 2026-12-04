@@ -1,120 +1,60 @@
 # RABAH API
 
-## Storefront catalog and checkout
+Express 5 / TypeScript API for the online store. It is deployed to Vercel (primary) and Render (fallback); the Angular client continues to call relative `/api/*` URLs through the existing rewrites.
 
-Before enabling checkout on an existing database, run `npm run sync-catalog` from
-the `server` directory. This safely upserts the storefront categories and
-products without deleting orders or resetting existing product stock. Checkout
-uses these product slugs to create orders, and the customer sees the order
-number returned by the API on the confirmation page. The storefront currently
-accepts cash on delivery only.
+## Environment
 
-## Admin dashboard
+Set these in the deployment platform's secret/environment manager; do not commit a `.env` file.
 
-### Cloudinary image storage
+| Variable | Requirement | Purpose |
+|---|---|---|
+| `NODE_ENV` | `production` on both deployments | Enables production security behavior |
+| `MONGODB_URI` | Required | MongoDB Atlas connection string; keep credentials private |
+| `JWT_SECRET` | Required, minimum 32 characters | Signs and verifies session JWTs |
+| `JWT_EXPIRES_IN` | Optional; default `7d`, maximum seven days | JWT lifetime, e.g. `12h` |
+| `CLIENT_ORIGIN` | Explicit in production | Comma-separated HTTPS storefront origin(s), without paths |
+| `SITE_URL` | Optional; production default is the live storefront | Canonical URL and SEO output |
+| `PORT` | Optional; default `4000` | HTTP listener |
+| `COOKIE_SECURE` | Optional; default `false`, production cookies are secure | Secure-cookie override |
+| `COOKIE_SAMESITE` | Optional; default `lax` | Cookie SameSite policy; `none` requires secure cookies |
+| `UPLOAD_DIR` | Optional; default `uploads` | Local proof storage path; product-media disk fallback is blocked in production |
+| `MAX_UPLOAD_MB` | Optional; default `50`, maximum `100` | In-memory upload limit |
+| `CLOUDINARY_CLOUD_NAME` | All three required in production | Cloudinary cloud |
+| `CLOUDINARY_API_KEY` | All three required in production | Cloudinary API key |
+| `CLOUDINARY_API_SECRET` | All three required in production | Cloudinary signing secret |
+| `INTEGRATION_MONGODB_URI` | Only for explicit integration tests | Isolated test database; never use production data |
 
-All dashboard images (products, categories, logo, hero, and banner assets) are
-uploaded through the protected API to Cloudinary. Add these three values to the
-server environment before starting the API; they must be supplied together and
-must never be exposed in the Angular client:
+Development defaults permit the local Angular origins `http://localhost:4200` and `http://127.0.0.1:4200`. Configure the local API's MongoDB URI and JWT secret before starting it.
 
-```powershell
-$env:CLOUDINARY_CLOUD_NAME = "your-cloud-name"
-$env:CLOUDINARY_API_KEY = "your-api-key"
-$env:CLOUDINARY_API_SECRET = "your-api-secret"
-```
-
-The dashboard sends the device file to the API, receives only the resulting
-asset URL and public id, and stores those references in MongoDB. Replacing or
-removing a saved image deletes the old Cloudinary asset only after MongoDB has
-successfully saved the new record.
-
-Create the first admin account from the `server` directory by providing credentials through environment variables (the password must be 12-72 characters):
+## Commands
 
 ```powershell
-$env:ADMIN_EMAIL = "admin@example.com"
-$env:ADMIN_USERNAME = "store-admin"
-$env:ADMIN_NAME = "Store Admin"
-$env:ADMIN_PASSWORD = "use-a-unique-password"
-npm run create-admin
+npm ci
+npm run dev
+npm run typecheck
+npm test
+npm run build
 ```
 
-The command refuses to overwrite an existing admin account. Start the API and client, open `/admin/login`, and sign in with these credentials. Successful sign-in opens the protected `/admin` dashboard.
+`npm run test:integration` requires `INTEGRATION_MONGODB_URI` pointing to an isolated test database and must not be aimed at production.
 
-Products marked as demo are hidden from the public catalog and checkout. Add products from the admin dashboard; newly created active products are served by the backend catalog API and appear in the storefront.
+## Admin and catalog operations
 
-## SEO endpoints
+Create the first administrator only after confirming the API is connected to the intended database. Set `ADMIN_EMAIL`, `ADMIN_USERNAME`, `ADMIN_NAME`, and `ADMIN_PASSWORD` in the process environment, then run `npm run create-admin`. The password must be 12-72 characters. `npm run reset-admin-password` requires `ADMIN_EMAIL` and a new password and updates only the matching existing admin.
 
-Set `SITE_URL` to the canonical public storefront origin when deploying (for example, `https://store.example.com`). The API then creates a fresh sitemap from active categories and non-demo active products at `/sitemap.xml` (also available as `/api/sitemap.xml` for a static-client/API proxy) and exposes `/robots.txt`. The client has a fallback `robots.txt` pointing at `/api/sitemap.xml`; in production, proxy `/sitemap.xml` and `/robots.txt` to the API if the Angular app is served separately.
+Catalog sync upserts the intended catalog records; do not assume seed or sync scripts are safe for production. The demo `seed` and `sync-catalog` commands are restricted to `NODE_ENV=development`, a loopback MongoDB host, database `rabah_demo`, and `DEMO_SEED_CONFIRM=I_UNDERSTAND_THIS_RESETS_RABAH_DEMO`. The demo seed resets only that local database.
 
-The dashboard supports creating and editing products and categories, hiding
-items from the storefront, reviewing recent orders and customer/shipping
-details, changing order and payment statuses, and updating store branding,
-delivery fees, free-shipping threshold, announcement, contact details, and
-social links. Order and payment changes and all management endpoints require
-an authenticated admin session. Product/category records are hidden rather
-than hard-deleted; a category with assigned products cannot be hidden. The
-dashboard lists up to the latest 200 orders.
+Normal server startup no longer runs stock conversion. The color-inventory migration is a standalone dry-run-first operation; read its source and review its generated report and backup requirements before any apply operation.
 
-The storefront reads active products and categories from the public catalog
-API, so admin catalog edits appear in the store after they are saved. If the
-API is unavailable, the client retains its bundled sample catalog and displays
-a warning rather than silently treating that data as current.
+## Health and storage behavior
 
-Delivery fees and the free-shipping threshold are read from store settings by
-the checkout API. The browser's order request cannot override the shipping
-amount or currency.
+- `/api/live` is a liveness endpoint and does not require a database connection.
+- `/api/ready` reports the current Mongoose connection state; it does not initiate a connection.
+- `/api/health` remains the gateway's database-dependent health probe.
+- API responses are marked no-store. Payment proof images are served only through the protected admin route and are not exposed through public static media.
+- Product image uploads are checked against file signatures and declared MIME type before Cloudinary storage. Production requires valid Cloudinary configuration; local-disk product media is not an allowed production fallback.
+- Rate limiting remains process-local (`express-rate-limit`) and must not be described as distributed protection.
 
-To reset the password for an existing admin account, set `ADMIN_EMAIL` and a new 12-72 character `ADMIN_PASSWORD`, then run `npm run reset-admin-password` from Command Prompt:
+## Further operations
 
-```cmd
-set "ADMIN_EMAIL=admin@example.com"
-set "ADMIN_PASSWORD=choose-a-new-unique-password"
-npm run reset-admin-password
-```
-
-The reset command only updates the password for the specified existing admin; it does not create an account.
-
-## Security migration after this update
-
-Before deploying this update against an existing database, run the following once from the `server` directory. It replaces only the legacy order idempotency index; it does not alter orders or customer data.
-
-```powershell
-npm run migrate:order-idempotency-index
-```
-
-## Legacy color/size inventory migration
-
-Legacy products whose variants contain both `color` and `size` can be converted
-to one inventory record per color. The migration is a standalone command and is
-never run by the API, seed, or catalog sync. It is a dry run by default:
-
-```powershell
-npm run migrate:color-inventory
-```
-
-It writes a JSON preflight report under `server/migration-reports/` and lists
-the old/new variant counts, stock totals, merged colors, and warnings. Review
-that report before applying changes. To apply it explicitly:
-
-```powershell
-npm run migrate:color-inventory -- --apply --report=./migration-reports/color-inventory-apply.json
-```
-
-The command preserves the first variant id for each color, sums all source
-stocks, sets the product aggregate stock to that sum, and updates no orders.
-Each write is guarded by the exact preflight variant array; if an order or
-admin changes the product between the report and the write, that product is
-reported as a conflict instead of being overwritten. A second run is a no-op.
-Production apply runs are blocked unless `--allow-production` is supplied
-explicitly after a backup and maintenance window:
-
-```powershell
-npm run migrate:color-inventory -- --apply --allow-production
-```
-
-Rollback is safest by restoring the affected `products` documents from the
-database backup taken before applying the report. The JSON report is a
-pre-change audit record, not a complete backup. Historical orders are not
-modified; if an old order references a merged size variant, cancellation uses
-its stored color snapshot to restore the color stock.
+The `order-idempotency-index-v2` migration defaults to dry-run. Read [docs/OPERATIONS.md](../docs/OPERATIONS.md) before considering it. Never run seeds, migrations, or restore procedures against production without an independently verified backup and explicit approval.

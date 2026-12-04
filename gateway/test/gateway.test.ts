@@ -37,7 +37,9 @@ function getSetCookies(headers: Headers): string[] {
 describe('RABAH API gateway', () => {
   it('preserves authentication, CSRF headers, and every HttpOnly Set-Cookie header', async () => {
     const circuit = new ScriptedCircuit();
+    let forwardedRequestId: string | null = null;
     const upstream = vi.fn(async (request: Request) => {
+      forwardedRequestId = request.headers.get('x-request-id');
       expect(request.url).toBe('https://rabah-store-api.vercel.app/api/auth/login');
       expect(request.headers.get('cookie')).toBe('rabah_customer=old-session');
       expect(request.headers.get('origin')).toBe('https://rabah-store.onrender.com');
@@ -72,6 +74,8 @@ describe('RABAH API gateway', () => {
     ]);
     expect(response.headers.get('cache-control')).toBe('no-store, private, max-age=0');
     expect(response.headers.get('access-control-allow-credentials')).toBe('true');
+    expect(forwardedRequestId).toBeTruthy();
+    expect(response.headers.get('x-request-id')).toBe(forwardedRequestId);
   });
 
   it('sends multipart and known upload routes to Render before Vercel receives a body', async () => {

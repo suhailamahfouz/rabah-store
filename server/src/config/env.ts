@@ -71,6 +71,9 @@ const schema = z.object({
   if (cloudinaryValues.some(Boolean) && cloudinaryValues.some((entry) => !entry)) {
     ctx.addIssue({ code: 'custom', path: ['CLOUDINARY_CLOUD_NAME'], message: 'CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET must be provided together' });
   }
+  if (value.NODE_ENV === 'production' && cloudinaryValues.some((entry) => !entry)) {
+    ctx.addIssue({ code: 'custom', path: ['CLOUDINARY_CLOUD_NAME'], message: 'Cloudinary configuration is required in production' });
+  }
 });
 
 const parsed = schema.safeParse(process.env);

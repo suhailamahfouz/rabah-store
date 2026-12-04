@@ -4,11 +4,13 @@ import type { RequestHandler } from 'express';
 import { default as helmet } from 'helmet';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
+import mongoose from 'mongoose';
 import { env } from './config/env.js';
 import { connectDb } from './config/db.js';
 import { apiLimiter } from './middleware/rateLimit.js';
 import { noSqlSanitize } from './middleware/sanitize.js';
 import { csrfGuard } from './middleware/csrf.js';
+import { requestContext } from './middleware/requestContext.js';
 import { errorHandler, notFound } from './middleware/error.js';
 import { catalogRouter } from './routes/catalog.routes.js';
 import { orderRouter } from './routes/order.routes.js';
@@ -25,12 +27,26 @@ export function createApp() {
   app.disable('x-powered-by');
   if (env.isProd) app.set('trust proxy', 1); // correct client IPs behind Render/Railway/Nginx
 
+  app.use(requestContext);
+  app.use('/api', (_req, res, next) => {
+    res.set({ 'Cache-Control': 'no-store, private, max-age=0', Pragma: 'no-cache', Expires: '0' });
+    next();
+  });
   app.use(
     helmet({
       crossOriginResourcePolicy: { policy: 'cross-origin' }, // product images are loaded by the client origin
       contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } }, // pure JSON API
     }),
   );
+  app.get('/api/live', (_req, res) => {
+    res.set('Cache-Control', 'no-store').json({ success: true, status: 'ok' });
+  });
+  app.get('/api/ready', (_req, res) => {
+    const ready = mongoose.connection.readyState === mongoose.ConnectionStates.connected;
+    res.set('Cache-Control', 'no-store')
+      .status(ready ? 200 : 503)
+      .json({ success: ready, status: ready ? 'ready' : 'not_ready' });
+  });
   // Render connects during its explicit server startup. Vercel invokes the
   // exported Express handler directly, so it connects lazily per warm runtime.
   app.use(ensureDatabaseConnection);
@@ -66,7 +82,7 @@ export function createApp() {
   app.use(seoRouter);
   app.use('/api', seoRouter);
 
-  app.get('/api/health', (_req, res) => { res.json({ success: true, status: 'ok' }); });
+  app.get('/api/health', (_req, res) => { res.set('Cache-Control', 'no-store').json({ success: true, status: 'ok' }); });
 
   // Public storefront API (no auth). Order creation is rate-limited at the route level.
   app.use('/api', authRouter);

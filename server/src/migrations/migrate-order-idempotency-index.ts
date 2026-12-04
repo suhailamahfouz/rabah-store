@@ -2,33 +2,69 @@ import mongoose from 'mongoose';
 import { connectDb } from '../config/db.js';
 import { Order } from '../models/Order.js';
 
-/**
- * Replaces the legacy global idempotency-key index with the scoped compound
- * index used by the order model. The old index allowed one client to reserve
- * a key for every other customer; the new index preserves retry safety per
- * customer (and for anonymous checkout) without changing any order data.
- */
-async function main() {
+const MIGRATION_VERSION = 'order-idempotency-index-v2';
+const LEGACY_INDEX = 'idempotencyKey_1';
+const TARGET_INDEX = 'customerId_1_idempotencyKey_1';
+const args = new Set(process.argv.slice(2));
+const apply = args.has('--apply');
+const backupVerified = args.has('--backup-verified');
+
+async function main(): Promise<void> {
+  if ([...args].some((arg) => !['--apply', '--backup-verified'].includes(arg))) {
+    throw new Error('Supported options are --apply and --backup-verified.');
+  }
+  if (backupVerified && !apply) throw new Error('--backup-verified is valid only with --apply.');
+
   await connectDb();
   try {
-    try {
-      await Order.collection.dropIndex('idempotencyKey_1');
-    } catch (error) {
-      // MongoDB uses code 27 when an index was already removed/not created.
-      if ((error as { code?: number }).code !== 27) throw error;
+    const indexes = await Order.collection.indexes();
+    const hasLegacyIndex = indexes.some((index) => index.name === LEGACY_INDEX);
+    const hasTargetIndex = indexes.some((index) => index.name === TARGET_INDEX);
+    const duplicateGroups = await Order.collection.aggregate([
+      { $match: { idempotencyKey: { $type: 'string' } } },
+      { $group: { _id: { customerId: '$customerId', idempotencyKey: '$idempotencyKey' }, count: { $sum: 1 } } },
+      { $match: { count: { $gt: 1 } } },
+      { $limit: 10 },
+    ]).toArray();
+
+    console.log(JSON.stringify({
+      migration: MIGRATION_VERSION,
+      mode: apply ? 'apply' : 'dry-run',
+      legacyIndexPresent: hasLegacyIndex,
+      targetIndexPresent: hasTargetIndex,
+      duplicateScopedKeys: duplicateGroups.length,
+      changesRequired: !hasTargetIndex || hasLegacyIndex,
+    }));
+
+    if (!apply) return;
+    if (duplicateGroups.length) throw new Error('Duplicate customer-scoped keys exist; resolve them before applying.');
+    if (hasLegacyIndex && !backupVerified) {
+      throw new Error('A verified backup is required before dropping the legacy index; rerun with --backup-verified.');
     }
-    await Order.collection.createIndex(
-      { customerId: 1, idempotencyKey: 1 },
-      { name: 'customerId_1_idempotencyKey_1', unique: true, sparse: true },
-    );
-    console.log('Order idempotency index migrated.');
+
+    if (!hasTargetIndex) {
+      await Order.collection.createIndex(
+        { customerId: 1, idempotencyKey: 1 },
+        { name: TARGET_INDEX, unique: true, sparse: true },
+      );
+    }
+
+    const updatedIndexes = await Order.collection.indexes();
+    if (!updatedIndexes.some((index) => index.name === TARGET_INDEX)) {
+      throw new Error('Target index creation could not be verified; legacy index was not removed.');
+    }
+    if (hasLegacyIndex) await Order.collection.dropIndex(LEGACY_INDEX);
+    console.log(JSON.stringify({ migration: MIGRATION_VERSION, status: 'complete' }));
   } finally {
     await mongoose.disconnect();
   }
 }
 
 main().catch((error: unknown) => {
-  // Avoid dumping connection/configuration details into logs.
-  console.error('Order idempotency index migration failed:', error instanceof Error ? error.name : 'Error');
+  console.error(JSON.stringify({
+    migration: MIGRATION_VERSION,
+    status: 'failed',
+    error: error instanceof Error ? error.name : 'Unknown error',
+  }));
   process.exitCode = 1;
 });

@@ -1,21 +1,14 @@
 import type { Request, Response, NextFunction } from 'express';
 import multer from 'multer';
 import { AppError } from '../utils/AppError.js';
+import { hasValidImageSignature, imageExtension, isSupportedImageMetadata } from '../utils/image-signature.js';
 
 /** Same limit the checkout page shows to customers. */
 export const MAX_PROOF_BYTES = 5 * 1024 * 1024;
 
-/** Allowed MIME types and server-controlled filename extensions for proofs. */
-const ALLOWED_IMAGE_TYPES: Record<string, string> = {
-  'image/png': 'png',
-  'image/jpeg': 'jpg',
-  'image/webp': 'webp',
-  'image/heic': 'heic',
-};
-
 function fileFilter(_req: Request, file: Express.Multer.File, cb: multer.FileFilterCallback) {
-  if (!Object.hasOwn(ALLOWED_IMAGE_TYPES, file.mimetype)) {
-    cb(AppError.badRequest('Only image files (PNG, JPG, WEBP, HEIC) are accepted as payment proof'));
+  if (!isSupportedImageMetadata(file.mimetype, file.originalname)) {
+    cb(AppError.badRequest('Only supported image files are accepted as payment proof'));
     return;
   }
   cb(null, true);
@@ -37,25 +30,15 @@ export const paymentProofUpload = multer({
 });
 
 export function proofExtension(file: Express.Multer.File): string {
-  return ALLOWED_IMAGE_TYPES[file.mimetype] ?? 'bin';
+  const extension = imageExtension(file.mimetype);
+  if (extension) return extension.slice(1);
+  const filenameExtension = file.originalname.slice(file.originalname.lastIndexOf('.') + 1).toLowerCase();
+  return filenameExtension === 'heic' || filenameExtension === 'heif' ? filenameExtension : 'bin';
 }
 
 /** Reject MIME spoofing before a payment proof is ever persisted. */
 export function hasValidProofSignature(file: Express.Multer.File): boolean {
-  const bytes = file.buffer;
-  if (file.mimetype === 'image/jpeg') return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
-  if (file.mimetype === 'image/png') {
-    return bytes.length >= 8 && bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
-  }
-  if (file.mimetype === 'image/webp') {
-    return bytes.length >= 12 && bytes.subarray(0, 4).toString('ascii') === 'RIFF' && bytes.subarray(8, 12).toString('ascii') === 'WEBP';
-  }
-  // HEIC is an ISO Base Media file. Restrict the major brand to known HEIC
-  // variants rather than accepting any arbitrary MP4-family container.
-  if (file.mimetype === 'image/heic' && bytes.length >= 12 && bytes.subarray(4, 8).toString('ascii') === 'ftyp') {
-    return new Set(['heic', 'heix', 'hevc', 'hevx', 'mif1', 'msf1']).has(bytes.subarray(8, 12).toString('ascii'));
-  }
-  return false;
+  return hasValidImageSignature(file.mimetype, file.originalname, file.buffer);
 }
 
 export function handleUploadError(err: unknown, _req: Request, res: Response, next: NextFunction) {

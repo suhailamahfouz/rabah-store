@@ -2,8 +2,10 @@ import mongoose from "mongoose";
 import { connectDb } from "../config/db.js";
 import { Category, Product } from "../models/index.js";
 import { CATEGORIES, PRODUCTS } from "./data.js";
+import { assertDemoSeedTarget } from "./guard.js";
 
 async function syncCatalog(): Promise<void> {
+  assertDemoSeedTarget();
   await connectDb();
 
   const categoryIds = new Map<string, mongoose.Types.ObjectId>();
@@ -70,7 +72,7 @@ async function syncCatalog(): Promise<void> {
 }
 
 syncCatalog().catch(async (error: unknown) => {
-  console.error("Catalog sync failed", error);
+  console.error("Demo catalog sync failed", { name: error instanceof Error ? error.name : "Error" });
   await mongoose.disconnect();
   process.exitCode = 1;
 });

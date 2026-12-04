@@ -14,6 +14,7 @@ export interface Env {
   FALLBACK_ORIGIN: string;
   UPLOAD_MAX_BYTES?: string;
   UPSTREAM_TIMEOUT_MS?: string;
+  FALLBACK_TIMEOUT_MS?: string;
   CIRCUIT_FAILURE_THRESHOLD?: string;
   CIRCUIT_COOLDOWN_MS?: string;
   CIRCUIT_BREAKER: DurableObjectNamespace;
@@ -57,6 +58,7 @@ const SAFE_REPLAY_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 const FAILURE_STATUSES = new Set([502, 503, 504, 520, 521, 522, 523, 524, 525, 526]);
 const DEFAULT_UPLOAD_MAX_BYTES = 4 * 1024 * 1024;
 const DEFAULT_TIMEOUT_MS = 10_000;
+const DEFAULT_FALLBACK_TIMEOUT_MS = 30_000;
 const DEFAULT_FAILURE_THRESHOLD = 3;
 const DEFAULT_COOLDOWN_MS = 30_000;
 
@@ -184,13 +186,14 @@ export function createGateway(dependencies: GatewayDependencies = {}) {
 
   return {
     async fetch(request: Request, env: Env): Promise<Response> {
-      if (!isGatewayPath(new URL(request.url).pathname)) return notFound();
+      const requestId = crypto.randomUUID();
+      if (!isGatewayPath(new URL(request.url).pathname)) return notFound(requestId);
 
       let config: GatewayConfig;
       try {
         config = getConfig(env);
       } catch {
-        return gatewayError('GATEWAY_CONFIGURATION_ERROR', 'The API gateway is not configured.', 503);
+        return gatewayError('GATEWAY_CONFIGURATION_ERROR', 'The API gateway is not configured.', 503, undefined, requestId);
       }
 
       const circuit = dependencies.circuit ?? new DurableCircuitClient(env);
@@ -205,14 +208,14 @@ export function createGateway(dependencies: GatewayDependencies = {}) {
       }
 
       if (!decision.backend) {
-        return gatewayError('UPSTREAM_UNAVAILABLE', 'The service is temporarily unavailable. Please try again.', 503, '3');
+        return gatewayError('UPSTREAM_UNAVAILABLE', 'The service is temporarily unavailable. Please try again.', 503, '3', requestId);
       }
 
       const selected = decision.backend;
       const origin = selected === 'primary' ? config.primaryOrigin : config.fallbackOrigin;
       let upstream: Response;
       try {
-        upstream = await fetchUpstream(request, origin, fetchImpl, config.timeoutMs);
+        upstream = await fetchUpstream(request, origin, fetchImpl, timeoutForBackend(config, selected), requestId);
       } catch {
         await reportBestEffort(circuit, selected, 'failure');
         if (!SAFE_REPLAY_METHODS.has(request.method)) {
@@ -221,23 +224,24 @@ export function createGateway(dependencies: GatewayDependencies = {}) {
             'The request outcome is unknown. Retry the checkout with the same idempotency key.',
             503,
             '1',
+            requestId,
           );
         }
-        return trySafeFailover(request, config, selected, circuit, fetchImpl);
+        return trySafeFailover(request, config, selected, circuit, fetchImpl, requestId);
       }
 
       if (isBackendFailure(upstream)) {
         await reportBestEffort(circuit, selected, 'failure');
         if (SAFE_REPLAY_METHODS.has(request.method)) {
-          return trySafeFailover(request, config, selected, circuit, fetchImpl);
+          return trySafeFailover(request, config, selected, circuit, fetchImpl, requestId);
         }
         // The upstream did receive the mutation. Return its response verbatim;
         // do not submit that body to a second backend.
-        return proxyResponse(upstream, new URL(request.url).pathname);
+        return proxyResponse(upstream, new URL(request.url).pathname, requestId);
       }
 
       if (decision.reportSuccess) await reportBestEffort(circuit, selected, 'success');
-      return proxyResponse(upstream, new URL(request.url).pathname);
+      return proxyResponse(upstream, new URL(request.url).pathname, requestId);
     },
   };
 }
@@ -247,6 +251,7 @@ interface GatewayConfig {
   fallbackOrigin: URL;
   uploadMaxBytes: number;
   timeoutMs: number;
+  fallbackTimeoutMs: number;
 }
 
 function getConfig(env: Env): GatewayConfig {
@@ -255,7 +260,12 @@ function getConfig(env: Env): GatewayConfig {
     fallbackOrigin: trustedOrigin(env.FALLBACK_ORIGIN),
     uploadMaxBytes: boundedInt(env.UPLOAD_MAX_BYTES, DEFAULT_UPLOAD_MAX_BYTES, 1, 100 * 1024 * 1024),
     timeoutMs: boundedInt(env.UPSTREAM_TIMEOUT_MS, DEFAULT_TIMEOUT_MS, 1_000, 60_000),
+    fallbackTimeoutMs: boundedInt(env.FALLBACK_TIMEOUT_MS, DEFAULT_FALLBACK_TIMEOUT_MS, 1_000, 60_000),
   };
+}
+
+function timeoutForBackend(config: GatewayConfig, backend: Backend): number {
+  return backend === 'fallback' ? config.fallbackTimeoutMs : config.timeoutMs;
 }
 
 function trustedOrigin(value: string | undefined): URL {
@@ -281,7 +291,7 @@ async function selectHealthyBackend(
     if (!decision.probeBackend) return decision;
 
     const origin = decision.probeBackend === 'primary' ? config.primaryOrigin : config.fallbackOrigin;
-    const healthy = await probe(origin, fetchImpl, config.timeoutMs);
+    const healthy = await probe(origin, fetchImpl, timeoutForBackend(config, decision.probeBackend));
     await circuit.report(decision.probeBackend, healthy ? 'success' : 'failure');
     if (healthy) return { backend: decision.probeBackend };
   }
@@ -304,11 +314,12 @@ async function trySafeFailover(
   attempted: Backend,
   circuit: CircuitClient,
   fetchImpl: typeof fetch,
+  requestId: string,
 ): Promise<Response> {
   // Do not bounce a read from a known-failed fallback back to Vercel, and never
   // send an upload to Vercel. The only automatic replay is primary -> Render.
   if (attempted !== 'primary') {
-    return gatewayError('UPSTREAM_UNAVAILABLE', 'The service is temporarily unavailable. Please try again.', 503, '3');
+    return gatewayError('UPSTREAM_UNAVAILABLE', 'The service is temporarily unavailable. Please try again.', 503, '3', requestId);
   }
 
   let fallbackDecision: CircuitDecision;
@@ -318,22 +329,22 @@ async function trySafeFailover(
     fallbackDecision = { backend: 'fallback' };
   }
   if (fallbackDecision.backend !== 'fallback') {
-    return gatewayError('UPSTREAM_UNAVAILABLE', 'The service is temporarily unavailable. Please try again.', 503, '3');
+    return gatewayError('UPSTREAM_UNAVAILABLE', 'The service is temporarily unavailable. Please try again.', 503, '3', requestId);
   }
 
   const fallback: Backend = 'fallback';
   const origin = config.fallbackOrigin;
   try {
-    const response = await fetchUpstream(request, origin, fetchImpl, config.timeoutMs);
+    const response = await fetchUpstream(request, origin, fetchImpl, config.fallbackTimeoutMs, requestId);
     if (isBackendFailure(response)) {
       await reportBestEffort(circuit, fallback, 'failure');
-      return gatewayError('UPSTREAM_UNAVAILABLE', 'The service is temporarily unavailable. Please try again.', 503, '3');
+      return gatewayError('UPSTREAM_UNAVAILABLE', 'The service is temporarily unavailable. Please try again.', 503, '3', requestId);
     }
     await reportBestEffort(circuit, fallback, 'success');
-    return proxyResponse(response, new URL(request.url).pathname);
+    return proxyResponse(response, new URL(request.url).pathname, requestId);
   } catch {
     await reportBestEffort(circuit, fallback, 'failure');
-    return gatewayError('UPSTREAM_UNAVAILABLE', 'The service is temporarily unavailable. Please try again.', 503, '3');
+    return gatewayError('UPSTREAM_UNAVAILABLE', 'The service is temporarily unavailable. Please try again.', 503, '3', requestId);
   }
 }
 
@@ -370,9 +381,9 @@ function isBackendFailure(response: Response): boolean {
   return FAILURE_STATUSES.has(response.status);
 }
 
-async function fetchUpstream(request: Request, origin: URL, fetchImpl: typeof fetch, timeoutMs: number): Promise<Response> {
+async function fetchUpstream(request: Request, origin: URL, fetchImpl: typeof fetch, timeoutMs: number, requestId: string): Promise<Response> {
   const upstreamUrl = new URL(new URL(request.url).pathname + new URL(request.url).search, origin);
-  const headers = requestHeaders(request);
+  const headers = requestHeaders(request, requestId);
   if (new URL(request.url).pathname.startsWith('/api/')) headers.set('cache-control', 'no-store');
 
   const init: RequestInit & { duplex?: 'half' } = {
@@ -388,7 +399,7 @@ async function fetchUpstream(request: Request, origin: URL, fetchImpl: typeof fe
   return fetchWithTimeout(new Request(upstreamUrl, init), fetchImpl, timeoutMs);
 }
 
-function requestHeaders(request: Request): Headers {
+function requestHeaders(request: Request, requestId: string): Headers {
   const headers = new Headers(request.headers);
   for (const header of HOP_BY_HOP_HEADERS) headers.delete(header);
   headers.delete('host');
@@ -409,6 +420,7 @@ function requestHeaders(request: Request): Headers {
   headers.set('x-forwarded-host', clientUrl.host);
   headers.set('x-forwarded-proto', clientUrl.protocol.slice(0, -1));
   headers.set('x-rabah-gateway', 'cloudflare-worker');
+  headers.set('x-request-id', requestId);
   return headers;
 }
 
@@ -422,8 +434,9 @@ async function fetchWithTimeout(request: Request, fetchImpl: typeof fetch, timeo
   }
 }
 
-function proxyResponse(upstream: Response, pathname: string): Response {
+function proxyResponse(upstream: Response, pathname: string, requestId: string): Response {
   const headers = copyResponseHeaders(upstream.headers);
+  headers.set('x-request-id', requestId);
   const hasCookies = getSetCookieValues(upstream.headers).length > 0;
   for (const header of HOP_BY_HOP_HEADERS) headers.delete(header);
 
@@ -456,17 +469,18 @@ function getSetCookieValues(headers: Headers): string[] {
   return value ? [value] : [];
 }
 
-function notFound(): Response {
-  return gatewayError('NOT_FOUND', 'Gateway route not found.', 404);
+function notFound(requestId: string): Response {
+  return gatewayError('NOT_FOUND', 'Gateway route not found.', 404, undefined, requestId);
 }
 
-function gatewayError(code: string, message: string, status: number, retryAfter?: string): Response {
+function gatewayError(code: string, message: string, status: number, retryAfter?: string, requestId?: string): Response {
   const headers = new Headers({
     'content-type': 'application/json; charset=utf-8',
     'cache-control': 'no-store, private, max-age=0',
     pragma: 'no-cache',
   });
   if (retryAfter) headers.set('retry-after', retryAfter);
+  if (requestId) headers.set('x-request-id', requestId);
   return new Response(JSON.stringify({ success: false, error: { code, message } }), { status, headers });
 }
 

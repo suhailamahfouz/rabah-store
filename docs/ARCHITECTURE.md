@@ -1,43 +1,37 @@
-# RABAH — Architecture & Implementation Plan
+# RABAH Store — verified architecture
 
-## Independence rule
-The store owns its own MongoDB database. There is **no** integration with any POS / shop system.
-Online stock is edited manually by the admin. No accounting, staff, or shift features exist.
+## Production topology
 
-## Stack (verified compatible, Node 22)
-| Layer | Choice | Reason |
-|---|---|---|
-| Frontend | Angular 22, standalone components, signals, SCSS | Current stable; lazy routes via `loadComponent` |
-| Backend | Express 5 + TypeScript 6 | Express 5 handles async errors natively |
-| DB | MongoDB Atlas + Mongoose 9 | As specified |
-| Validation | Zod 4 | One schema = types + runtime validation |
-| Auth | JWT in HttpOnly + SameSite cookie, bcrypt (cost 12) | No token in JS-readable storage |
-| Storefront image uploads | multer memory storage -> magic-byte check -> Cloudinary | Never trust client MIME; Cloudinary credentials stay server-side |
-| Hardening | helmet, express-rate-limit, CORS allow-list, custom NoSQL-operator stripper | `express-mongo-sanitize` is not Express 5-safe |
-
-## Key decisions
-1. **Server is the source of truth for money.** Orders are priced from DB; client prices are ignored.
-2. **Atomic stock decrement** with `findOneAndUpdate({stock: {$gte: qty}})` — prevents overselling without transactions.
-3. **Idempotency key** on order creation blocks double submit.
-4. **Bilingual content** stored as `{ ar, en }` on documents; UI strings via a lightweight signal-based i18n service (no heavy library; RTL via `dir` on `<html>`).
-5. **Arabic default**, language persisted in localStorage and mirrored in the `lang` attribute.
-6. **Hero video** URL + poster + optional mobile video come from Settings; poster renders first, video lazy-attaches after load.
-7. **SPA first, SSR later.** Meta/OG tags are set per route now; Angular SSR is the documented upgrade if social-preview crawling of product pages matters.
-8. **Payments:** COD and manual InstaPay only. Proof uploads leave payment `awaiting_verification`; only an admin can mark `paid`.
-
-## Folder layout
-```
-rabah-store/
-  client/  (Angular: core/ shared/ layout/ features/{home,catalog,product,cart,checkout,orders,auth,admin})
-  server/  src/{config,models,controllers,routes,middleware,services,validators,utils,seed}
-  docs/
+```text
+Browser
+  └── https://rabah-store.onrender.com (Angular SPA)
+        └── same-origin /api/* rewrite → API gateway
+              ├── Vercel API (primary)
+              └── Render API (fallback)
+                    ├── MongoDB Atlas
+                    └── Cloudinary (product media)
 ```
 
-## Checklist
-- [x] P1 Repo inspection, scaffold both apps, architecture
-- [ ] P1 Server foundation (env, db, errors, security middleware, models)
-- [ ] P2 Design system, i18n/RTL, header + mobile drawer, home, cards, catalog, product page
-- [ ] P3 Routes/controllers/validators, auth, seed (labelled DEMO data)
-- [ ] P4 Cart, checkout, COD, InstaPay manual, orders, stock
-- [ ] P5 Admin: login, products, categories, orders, settings
-- [ ] P6 Testing, README, API docs, deployment guide
+The deployed storefront URL, Render rewrites, Vercel primary API, Render fallback API, Cloudflare Worker gateway, MongoDB Atlas, Cloudinary, and the Durable Object circuit breaker are existing infrastructure and are not recreated by this repository change. The Worker has no public production route in its checked-in `wrangler.toml`; attaching routes is a separate manual infrastructure action.
+
+## Responsibilities and controls
+
+- **Client:** Angular SPA using relative `/api` requests. Admin routes are lazy-loaded. Admin state reflects API loading, empty, failure/offline, and retry conditions; demo localStorage persistence and fabricated admin data have been removed.
+- **API:** Express 5, TypeScript, Mongoose, Zod, JWT cookies, Helmet, explicit CORS origins, CSRF guard, NoSQL sanitization, and route-level/process-local rate limits.
+- **Gateway:** Cloudflare Worker selects the primary or fallback backend, routes upload requests to Render before sending their body, preserves multiple `Set-Cookie` headers, and uses a Durable Object circuit breaker. It does not replay non-idempotent methods. Render receives a separate 30-second default timeout for cold starts; primary remains 10 seconds. Request IDs are generated at the gateway and forwarded to the API.
+- **Health:** `/api/live` reports process liveness independently of database connectivity. `/api/ready` reports the current Mongoose connection state. Gateway recovery probes `/api/health`, which triggers/validates database connection through the API middleware.
+- **Media:** Product media must pass format signature, extension, MIME, and size checks, then uses Cloudinary in production. Payment proof handling remains separate and protected.
+- **SEO:** Canonical public origin remains `https://rabah-store.onrender.com`; sitemap and robots endpoints/assets, verification assets, and prior storefront URLs are preserved. The five policy routes were added to API sitemap generation and static SEO validation.
+- **Data safety:** The server does not run stock conversion at startup. The idempotency index migration is versioned and dry-run by default, with duplicate preflight and backup-confirmation guard before a destructive index drop. No migration or production data operation was run.
+
+## Known gaps and operational constraints
+
+1. `express-rate-limit` is in-memory per server process. It is not coordinated across Vercel/Render instances. Gateway-only limits do not protect direct backend URLs. A distributed limiter and a backend-origin trust/access-control design require an approved infrastructure change; the current Durable Object is a circuit breaker, not a rate limiter.
+2. No Atlas access-list state was inspected or modified. Restrict connectivity to current supported backend egress ranges or use an approved private connectivity option. Do not use a public `0.0.0.0/0` rule.
+3. Store policy text is a bilingual draft and includes explicit placeholders; owner and legal approval are required before treating it as binding or complete.
+4. No verified encrypted backup/restore test against an isolated database was available in this local code review. See [OPERATIONS.md](OPERATIONS.md) for the required procedure.
+5. Backend and gateway configuration changes here have not been deployed or verified against live infrastructure.
+
+## Recovery shape
+
+The application tier can be rolled back through the relevant platform's previous deployment/version controls; do not alter the public storefront route or same-origin `/api` rewrite during application rollback. For database recovery, restore an encrypted backup to an isolated database first and validate counts, indexes, authentication, checkout, inventory, and media references before an approved production restore. Index rollback is not assumed to be safe merely because a code deployment is rolled back.
