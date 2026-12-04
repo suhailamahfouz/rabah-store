@@ -422,7 +422,7 @@
   }
 
   .home-page:not(.scroll-preview) > .categories-section {
-    order: 1;
+    order: 3;
     padding-bottom: 2rem;
   }
 
@@ -431,7 +431,7 @@
   }
 
   .home-page:not(.scroll-preview) > .curated-section {
-    order: 3;
+    order: 1;
   }
 
   .home-page:not(.scroll-preview) > .featured-collection-visual {

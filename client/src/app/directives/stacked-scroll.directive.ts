@@ -1,4 +1,4 @@
-import { AfterViewInit, Directive, ElementRef, HostBinding, Input, OnDestroy } from '@angular/core';
+import { AfterViewInit, Directive, ElementRef, Input, OnDestroy } from '@angular/core';
 
 @Directive({
   selector: '[appStackedScroll]',
@@ -6,10 +6,15 @@ import { AfterViewInit, Directive, ElementRef, HostBinding, Input, OnDestroy } f
 })
 export class StackedScrollDirective implements AfterViewInit, OnDestroy {
   private enabled = false;
+  private mobileOnly = false;
+  private active = false;
   private viewInitialized = false;
   private header?: HTMLElement;
   private resizeObserver?: ResizeObserver;
   private listeningForResize = false;
+  private mobileQuery?: MediaQueryList;
+  private listeningForMobileChange = false;
+  private usingLegacyMobileListener = false;
   private readonly updateHeaderHeight = (): void => {
     if (!this.header) return;
     this.element.nativeElement.style.setProperty(
@@ -17,27 +22,25 @@ export class StackedScrollDirective implements AfterViewInit, OnDestroy {
       `${this.header.getBoundingClientRect().height}px`,
     );
   };
+  private readonly updateForMobileBreakpoint = (): void => this.updateState();
 
   constructor(private readonly element: ElementRef<HTMLElement>) {}
 
   @Input()
   set appStackedScroll(enabled: boolean) {
     this.enabled = enabled;
-    if (this.viewInitialized) this.observeHeader();
+    if (this.viewInitialized) this.updateState();
   }
 
-  get appStackedScroll(): boolean {
-    return this.enabled;
-  }
-
-  @HostBinding('class.scroll-preview')
-  get isEnabled(): boolean {
-    return this.enabled;
+  @Input()
+  set appStackedScrollMobileOnly(mobileOnly: boolean) {
+    this.mobileOnly = mobileOnly;
+    if (this.viewInitialized) this.updateState();
   }
 
   ngAfterViewInit(): void {
     this.viewInitialized = true;
-    this.observeHeader();
+    this.updateState();
   }
 
   ngOnDestroy(): void {
@@ -45,7 +48,47 @@ export class StackedScrollDirective implements AfterViewInit, OnDestroy {
     if (this.listeningForResize) {
       window.removeEventListener('resize', this.updateHeaderHeight);
     }
+    this.removeMobileBreakpointListener();
+    this.element.nativeElement.classList.remove('scroll-preview');
     this.element.nativeElement.style.removeProperty('--stack-header-height');
+  }
+
+  private updateState(): void {
+    if (this.enabled && this.mobileOnly) {
+      this.mobileQuery ??= window.matchMedia('(max-width: 767px)');
+      this.addMobileBreakpointListener();
+    } else {
+      this.removeMobileBreakpointListener();
+    }
+
+    const active = this.enabled && (!this.mobileOnly || this.mobileQuery?.matches === true);
+    if (active === this.active) return;
+
+    this.active = active;
+    this.element.nativeElement.classList.toggle('scroll-preview', active);
+    this.observeHeader();
+  }
+
+  private addMobileBreakpointListener(): void {
+    if (this.listeningForMobileChange || !this.mobileQuery) return;
+    if (typeof this.mobileQuery.addEventListener === 'function') {
+      this.mobileQuery.addEventListener('change', this.updateForMobileBreakpoint);
+    } else {
+      this.mobileQuery.addListener(this.updateForMobileBreakpoint);
+      this.usingLegacyMobileListener = true;
+    }
+    this.listeningForMobileChange = true;
+  }
+
+  private removeMobileBreakpointListener(): void {
+    if (!this.listeningForMobileChange || !this.mobileQuery) return;
+    if (this.usingLegacyMobileListener) {
+      this.mobileQuery.removeListener(this.updateForMobileBreakpoint);
+      this.usingLegacyMobileListener = false;
+    } else {
+      this.mobileQuery.removeEventListener('change', this.updateForMobileBreakpoint);
+    }
+    this.listeningForMobileChange = false;
   }
 
   private observeHeader(): void {
@@ -55,7 +98,7 @@ export class StackedScrollDirective implements AfterViewInit, OnDestroy {
       window.removeEventListener('resize', this.updateHeaderHeight);
       this.listeningForResize = false;
     }
-    if (!this.enabled) {
+    if (!this.active) {
       this.header = undefined;
       this.element.nativeElement.style.removeProperty('--stack-header-height');
       return;
