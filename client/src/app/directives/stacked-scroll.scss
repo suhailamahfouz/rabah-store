@@ -1,91 +1,91 @@
-/* Preview only: short panels stack below the sticky site header. */
-@media (max-width: 767px) {
-  .scroll-preview {
-    position: relative;
-    isolation: isolate;
-    overflow-x: clip;
-    background: #f7f3ed;
-    --scroll-preview-header-height: 119.6px;
-  }
-
-  @media (max-width: 720px) {
-    .scroll-preview {
-      --scroll-preview-header-height: 107.6px;
-    }
-  }
-
-  .home-page.scroll-preview > .hero,
-  .home-page.scroll-preview > .site-promo,
-  .home-page.scroll-preview > .featured-collection-visual {
-    position: sticky;
-    top: var(--scroll-preview-header-height);
-    box-sizing: border-box;
-    height: calc(100vh - var(--scroll-preview-header-height));
-    height: calc(100svh - var(--scroll-preview-header-height));
-    min-height: calc(100vh - var(--scroll-preview-header-height));
-    min-height: calc(100svh - var(--scroll-preview-header-height));
-    overflow: hidden;
-    isolation: isolate;
-  }
-
-  .home-page.scroll-preview > .hero {
-    z-index: 1;
-  }
-
-  .home-page.scroll-preview > .site-promo {
-    z-index: 2;
-    display: grid;
-    width: 100%;
-    align-items: center;
-    margin: 0;
-    padding: 0.75rem 1.25rem calc(0.75rem + env(safe-area-inset-bottom));
-    background: #f7f3ed;
-    box-shadow: 0 -14px 28px rgb(49 37 31 / 0.12);
-  }
-
-  .home-page.scroll-preview > .curated-section {
-    position: relative;
-    z-index: 3;
-    isolation: isolate;
-    width: 100%;
-    margin: 0;
-    padding: 3.5rem 1.25rem calc(3.5rem + env(safe-area-inset-bottom));
-    background: #fffdf9;
-    box-shadow: 0 -14px 28px rgb(49 37 31 / 0.12);
-  }
-
-  .home-page.scroll-preview > .featured-collection-visual {
-    z-index: 4;
-    display: grid;
-    width: 100%;
-    align-items: center;
-    margin: 0;
-    padding: 0.75rem 1.25rem calc(0.75rem + env(safe-area-inset-bottom));
-    background: #f7f3ed;
-    box-shadow: 0 -14px 28px rgb(49 37 31 / 0.12);
-  }
-
-  .home-page.scroll-preview > .categories-section {
-    position: relative;
-    z-index: 5;
-    isolation: isolate;
-    width: 100%;
-    margin: 0;
-    padding: 3.5rem 1.25rem calc(3.5rem + env(safe-area-inset-bottom));
-    background: #fffdf9;
-    box-shadow: 0 -14px 28px rgb(49 37 31 / 0.12);
-  }
-
-  .home-page.scroll-preview > .site-promo img,
-  .home-page.scroll-preview > .featured-collection-visual img {
-    max-height: calc(100vh - var(--scroll-preview-header-height) - 1.5rem - env(safe-area-inset-bottom));
-    max-height: calc(100svh - var(--scroll-preview-header-height) - 1.5rem - env(safe-area-inset-bottom));
-    object-fit: contain;
-  }
-
+/* Preview only: opaque short panels stack below the existing site header.
+   This is intentionally not scoped to a viewport width so the preview can be
+   reviewed from a desktop browser as well as a phone. */
+.scroll-preview {
+  position: relative;
+  isolation: isolate;
+  background: #f7f3ed;
+  --scroll-preview-header-height: 109px;
 }
 
-@media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+.home-page.scroll-preview > .hero,
+.home-page.scroll-preview > .site-promo,
+.home-page.scroll-preview > .featured-collection-visual {
+  position: sticky;
+  top: var(--scroll-preview-header-height);
+  box-sizing: border-box;
+  height: calc(100vh - var(--scroll-preview-header-height));
+  height: calc(100svh - var(--scroll-preview-header-height));
+  min-height: calc(100vh - var(--scroll-preview-header-height));
+  min-height: calc(100svh - var(--scroll-preview-header-height));
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.home-page.scroll-preview > .hero {
+  z-index: 1;
+}
+
+.home-page.scroll-preview > .site-promo {
+  z-index: 2;
+  display: grid;
+  width: 100%;
+  align-items: center;
+  margin: 0;
+  padding: 0.75rem 1.25rem calc(0.75rem + env(safe-area-inset-bottom));
+  background: #f7f3ed;
+  box-shadow: 0 -14px 28px rgb(49 37 31 / 0.12);
+}
+
+/* Product and category content is purposefully not sticky. It can exceed one
+   viewport and must continue to scroll normally without clipping. */
+.home-page.scroll-preview > .curated-section {
+  position: relative;
+  z-index: 3;
+  isolation: isolate;
+  width: 100%;
+  margin: 0;
+  padding: 3.5rem 1.25rem calc(3.5rem + env(safe-area-inset-bottom));
+  background: #fffdf9;
+  box-shadow: 0 -14px 28px rgb(49 37 31 / 0.12);
+}
+
+.home-page.scroll-preview > .featured-collection-visual {
+  z-index: 4;
+  display: grid;
+  width: 100%;
+  align-items: center;
+  margin: 0;
+  padding: 0.75rem 1.25rem calc(0.75rem + env(safe-area-inset-bottom));
+  background: #f7f3ed;
+  box-shadow: 0 -14px 28px rgb(49 37 31 / 0.12);
+}
+
+.home-page.scroll-preview > .categories-section {
+  position: relative;
+  z-index: 5;
+  isolation: isolate;
+  width: 100%;
+  margin: 0;
+  padding: 3.5rem 1.25rem calc(3.5rem + env(safe-area-inset-bottom));
+  background: #fffdf9;
+  box-shadow: 0 -14px 28px rgb(49 37 31 / 0.12);
+}
+
+.home-page.scroll-preview > .site-promo img,
+.home-page.scroll-preview > .featured-collection-visual img {
+  max-height: calc(100vh - var(--scroll-preview-header-height) - 1.5rem - env(safe-area-inset-bottom));
+  max-height: calc(100svh - var(--scroll-preview-header-height) - 1.5rem - env(safe-area-inset-bottom));
+  object-fit: contain;
+}
+
+@media (max-width: 640px) {
+  .scroll-preview {
+    --scroll-preview-header-height: 97px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
   .home-page.scroll-preview > .hero,
   .home-page.scroll-preview > .site-promo,
   .home-page.scroll-preview > .featured-collection-visual {
