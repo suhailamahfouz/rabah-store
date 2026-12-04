@@ -94,12 +94,32 @@ import { ProductService } from '../services/product.service';
         transform: scaleX(-1);
       }
       @media (max-width: 640px) {
+        .category-card {
+          position: relative;
+          border: 0;
+          border-radius: 0;
+          background: transparent;
+          color: #fff;
+        }
+        .category-image-wrap {
+          aspect-ratio: 0.75;
+        }
         .category-copy {
-          min-height: 6.2rem;
-          padding-inline: 1.5rem;
+          position: absolute;
+          right: 0;
+          bottom: 0;
+          left: 0;
+          min-height: auto;
+          padding: 0.85rem 1rem;
+          background: linear-gradient(transparent, rgba(0, 0, 0, 0.4));
         }
         .category-name {
-          font-size: 1.65rem;
+          font-family: inherit;
+          font-size: 1rem;
+          font-weight: 600;
+        }
+        .category-arrow {
+          display: none;
         }
       }
       @media (prefers-reduced-motion: reduce) {

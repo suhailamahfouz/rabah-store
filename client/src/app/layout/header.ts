@@ -10,42 +10,21 @@ import { AuthService } from '../services/auth.service';
   imports: [CommonModule, RouterLink, RouterLinkActive],
   template: `
     <header class="site-header">
-      <div class="top-bar">
-        <div
-          class="announcement"
-          [attr.aria-label]="store.announcementText()"
-          *ngIf="store.announcementText() && !store.settingsError() && !store.catalogError()"
+      <p
+        class="settings-error"
+        *ngIf="store.settingsError() || store.catalogError()"
+        role="status"
+      >
+        {{ store.settingsError() || store.catalogError() }}
+        <button
+          *ngIf="store.settingsError()"
+          type="button"
+          class="lang-switch"
+          (click)="store.loadStoreSettings()"
         >
-          <div class="announcement-track" aria-hidden="true">
-            <span class="announcement-group">
-              <span *ngFor="let item of [1, 2, 3]">{{ store.announcementText() }}</span>
-            </span>
-            <span class="announcement-group" aria-hidden="true">
-              <span *ngFor="let item of [1, 2, 3]">{{ store.announcementText() }}</span>
-            </span>
-          </div>
-        </div>
-        <p
-          class="settings-error"
-          *ngIf="store.settingsError() || store.catalogError()"
-          role="status"
-        >
-          {{ store.settingsError() || store.catalogError() }}
-          <button
-            *ngIf="store.settingsError()"
-            type="button"
-            class="lang-switch"
-            (click)="store.loadStoreSettings()"
-          >
-            {{ store.lang() === 'ar' ? 'إعادة المحاولة' : 'Try again' }}
-          </button>
-        </p>
-        <div class="top-actions">
-          <button type="button" class="lang-switch" (click)="toggleLanguage()">
-            {{ store.lang() === 'ar' ? 'EN' : 'AR' }}
-          </button>
-        </div>
-      </div>
+          {{ store.lang() === 'ar' ? 'إعادة المحاولة' : 'Try again' }}
+        </button>
+      </p>
 
       <nav class="main-nav container" aria-label="Main navigation">
         <button
@@ -94,6 +73,9 @@ import { AuthService } from '../services/auth.service';
         </div>
 
         <div class="nav-tools">
+          <button type="button" class="lang-switch" (click)="toggleLanguage()">
+            {{ store.lang() === 'ar' ? 'EN' : 'AR' }}
+          </button>
           <button type="button" class="icon-button" aria-label="Search">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="10.8" cy="10.8" r="6.3"></circle>
@@ -201,79 +183,14 @@ import { AuthService } from '../services/auth.service';
         box-shadow: 0 1px 14px rgba(44, 31, 25, 0.04);
       }
 
-      .top-bar {
-        position: relative;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        min-height: 31px;
-        overflow: hidden;
+      .settings-error {
+        margin: 0;
         padding: 0.3rem 4rem;
         background: #54212c;
         color: #f7f3ed;
         font-size: 0.65rem;
         letter-spacing: 0.06em;
-      }
-
-      .announcement {
-        width: min(390px, 72vw);
-        overflow: hidden;
-        white-space: nowrap;
-      }
-
-      .settings-error {
-        margin: 0;
-        color: #f7f3ed;
-      }
-
-      .announcement-track,
-      .announcement-group {
-        display: flex;
-        width: max-content;
-      }
-
-      .announcement-track {
-        animation: announcement-scroll 24s linear infinite;
-      }
-
-      .announcement-group {
-        flex: 0 0 auto;
-        align-items: center;
-        gap: 2rem;
-        padding-inline-end: 2rem;
-      }
-
-      .announcement-group span {
-        display: inline-flex;
-        align-items: center;
-        gap: 2rem;
-      }
-
-      .announcement-group span::after {
-        width: 5px;
-        height: 5px;
-        flex: 0 0 auto;
-        background: #d7bc8c;
-        content: '';
-        transform: rotate(45deg);
-      }
-
-      @keyframes announcement-scroll {
-        to {
-          transform: translateX(-50%);
-        }
-      }
-
-      .hero-overlay .top-bar {
-        background: rgba(31, 23, 23, 0.23);
-        border-bottom: 1px solid rgba(247, 243, 237, 0.2);
-      }
-
-      .top-actions {
-        position: absolute;
-        right: max(1.5rem, calc((100% - 1200px) / 2));
-        top: 50%;
-        transform: translateY(-50%);
+        text-align: center;
       }
 
       .lang-switch {
@@ -408,6 +325,10 @@ import { AuthService } from '../services/auth.service';
         justify-content: flex-end;
         justify-self: end;
         gap: 0.9rem;
+      }
+
+      .nav-tools .lang-switch {
+        color: #453b37;
       }
 
       .cart-button {
@@ -590,15 +511,9 @@ import { AuthService } from '../services/auth.service';
       }
 
       @media (max-width: 720px) {
-        .top-bar {
-          min-height: 29px;
-          font-size: 0.6rem;
+        .settings-error {
+          padding-inline: 1rem;
         }
-
-        .top-actions {
-          right: 1rem;
-        }
-
         .main-nav {
           display: grid;
           grid-template-columns: 46px 1fr 46px;
@@ -652,10 +567,6 @@ import { AuthService } from '../services/auth.service';
       }
 
       @media (prefers-reduced-motion: reduce) {
-        .announcement-track {
-          animation: none;
-        }
-
         .drawer-backdrop,
         .side-drawer {
           animation-duration: 1ms;

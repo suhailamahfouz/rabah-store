@@ -4,25 +4,10 @@
   <div class="hero-shade" aria-hidden="true"></div>
 
   <div class="hero-content">
-    <span class="eyebrow">{{
-      lang() === 'ar' ? 'أناقة لكل لحظة' : 'A considered kind of elegance'
-    }}</span>
-    <h1>{{ lang() === 'ar' ? 'قطعٌ تعبّر عنك.' : 'Pieces that feel like you.' }}</h1>
-    <p>
-      {{
-        lang() === 'ar'
-          ? 'اختيارات مدروسة، وتفاصيل تبقى معك.'
-          : 'Thoughtfully chosen. Beautifully lived in.'
-      }}
-    </p>
-    <div class="hero-actions">
-      <a routerLink="/catalog" class="button button-light">
-        {{ lang() === 'ar' ? 'اكتشفي المجموعة' : 'Discover the collection' }}
-      </a>
-      <a routerLink="/catalog" class="button button-outline">
-        {{ lang() === 'ar' ? 'تسوقي الآن' : 'Shop now' }}
-      </a>
-    </div>
+    <h1>{{ lang() === 'ar' ? 'وصل حديثًا' : 'NEW IN' }}</h1>
+    <a routerLink="/catalog" class="hero-link">
+      {{ lang() === 'ar' ? 'اكتشفي المزيد' : 'DISCOVER MORE' }}
+    </a>
   </div>
 
 </section>
