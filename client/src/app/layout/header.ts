@@ -82,6 +82,20 @@ import { AuthService } from '../services/auth.service';
               <path d="m15.4 15.4 4.1 4.1"></path>
             </svg>
           </button>
+          <a
+            [routerLink]="auth.user() ? '/account/orders' : '/login'"
+            class="account-button"
+            [attr.aria-label]="
+              auth.user()
+                ? (store.lang() === 'ar' ? 'حسابي' : 'My account')
+                : (store.lang() === 'ar' ? 'تسجيل الدخول' : 'Log in')
+            "
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="8" r="3.5"></circle>
+              <path d="M5 20a7 7 0 0 1 14 0"></path>
+            </svg>
+          </a>
           <a routerLink="/cart" class="cart-button" aria-label="Cart">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M5 8h14l1 12H4L5 8Z"></path>
@@ -91,6 +105,26 @@ import { AuthService } from '../services/auth.service';
           </a>
         </div>
       </nav>
+
+      <div
+        class="shipping-announcement"
+        *ngIf="store.announcementText() as announcementText"
+        role="status"
+        aria-live="polite"
+        [attr.aria-label]="announcementText"
+        [attr.dir]="store.lang() === 'ar' ? 'rtl' : 'ltr'"
+      >
+        <div class="shipping-announcement-track" aria-hidden="true">
+          <div class="shipping-announcement-group">
+            <span>{{ announcementText }}</span>
+            <span class="shipping-announcement-mark"></span>
+          </div>
+          <div class="shipping-announcement-group">
+            <span>{{ announcementText }}</span>
+            <span class="shipping-announcement-mark"></span>
+          </div>
+        </div>
+      </div>
 
       <ng-container *ngIf="menuOpen">
         <button
@@ -167,6 +201,9 @@ import { AuthService } from '../services/auth.service';
     `
       :host {
         display: block;
+        position: sticky;
+        top: 0;
+        z-index: 20;
       }
 
       .container {
@@ -175,18 +212,16 @@ import { AuthService } from '../services/auth.service';
       }
 
       .site-header {
-        position: sticky;
-        top: 0;
-        z-index: 20;
+        position: relative;
         background: rgba(255, 253, 249, 0.98);
-        border-bottom: 1px solid rgba(84, 33, 44, 0.1);
+        border-bottom: 1px solid rgba(var(--brand-burgundy-rgb), 0.1);
         box-shadow: 0 1px 14px rgba(44, 31, 25, 0.04);
       }
 
       .settings-error {
         margin: 0;
         padding: 0.3rem 4rem;
-        background: #54212c;
+        background: var(--brand-burgundy);
         color: #f7f3ed;
         font-size: 0.65rem;
         letter-spacing: 0.06em;
@@ -214,11 +249,70 @@ import { AuthService } from '../services/auth.service';
         gap: 1rem;
       }
 
+      .shipping-announcement {
+        height: 36px;
+        overflow: hidden;
+        background: rgba(var(--brand-burgundy-rgb), 0.38);
+        -webkit-backdrop-filter: blur(14px);
+        backdrop-filter: blur(14px);
+        color: #fffdf9;
+      }
+
+      .shipping-announcement-track {
+        display: flex;
+        width: max-content;
+        height: 100%;
+        animation: shipping-announcement-scroll 24s linear infinite;
+      }
+
+      .shipping-announcement-group {
+        display: flex;
+        flex: 0 0 100vw;
+        align-items: center;
+        justify-content: space-around;
+        gap: 2rem;
+        padding-inline: 1.5rem;
+        box-sizing: border-box;
+        font-size: 0.72rem;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        white-space: nowrap;
+      }
+
+      .shipping-announcement-mark {
+        width: 0.4rem;
+        height: 0.4rem;
+        flex: 0 0 auto;
+        border: 1px solid #c4a16b;
+        transform: rotate(45deg);
+      }
+
+      [dir='rtl'] .shipping-announcement-track {
+        animation-name: shipping-announcement-scroll-rtl;
+      }
+
+      .shipping-announcement:hover .shipping-announcement-track {
+        animation-play-state: paused;
+      }
+
+      @keyframes shipping-announcement-scroll {
+        to {
+          transform: translateX(-50%);
+        }
+      }
+
+      @keyframes shipping-announcement-scroll-rtl {
+        to {
+          transform: translateX(50%);
+        }
+      }
+
       .brand {
         display: inline-flex;
         align-items: center;
         justify-content: center;
         position: static;
+        grid-row: 1;
         grid-column: 2;
         text-decoration: none;
       }
@@ -232,6 +326,7 @@ import { AuthService } from '../services/auth.service';
 
       .nav-links {
         display: flex;
+        grid-row: 1;
         grid-column: 1;
         align-items: center;
         justify-self: start;
@@ -240,6 +335,7 @@ import { AuthService } from '../services/auth.service';
 
       .menu-toggle {
         display: none;
+        grid-row: 1;
         width: 46px;
         height: 46px;
         flex-direction: column;
@@ -303,7 +399,7 @@ import { AuthService } from '../services/auth.service';
         border: 0;
         padding: 0;
         background: transparent;
-        color: #641b2e;
+        color: var(--brand-burgundy);
         font: inherit;
         font-size: 0.68rem;
         cursor: pointer;
@@ -320,6 +416,7 @@ import { AuthService } from '../services/auth.service';
 
       .nav-tools {
         display: flex;
+        grid-row: 1;
         grid-column: 3;
         align-items: center;
         justify-content: flex-end;
@@ -339,6 +436,7 @@ import { AuthService } from '../services/auth.service';
       }
 
       .cart-button > svg,
+      .account-button > svg,
       .icon-button svg {
         display: block;
         width: 1.35rem;
@@ -366,9 +464,17 @@ import { AuthService } from '../services/auth.service';
         display: grid;
         place-items: center;
         border-radius: 50%;
-        background: #54212c;
+        background: var(--brand-burgundy);
         color: #fff;
         font-size: 0.72rem;
+      }
+
+      .account-button {
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 0.2rem;
+        color: #453b37;
       }
 
       .hero-overlay .cart-count {
@@ -398,7 +504,7 @@ import { AuthService } from '../services/auth.service';
         flex-direction: column;
         padding: 1.5rem;
         background: #f7f3ed;
-        color: #54212c;
+        color: var(--brand-burgundy);
         box-shadow: 0 0 60px rgba(20, 10, 10, 0.16);
         animation: drawer-in 260ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
       }
@@ -408,7 +514,7 @@ import { AuthService } from '../services/auth.service';
         align-items: center;
         justify-content: space-between;
         padding-bottom: 1.5rem;
-        border-bottom: 1px solid rgba(84, 33, 44, 0.16);
+        border-bottom: 1px solid rgba(var(--brand-burgundy-rgb), 0.16);
       }
 
       .drawer-brand {
@@ -426,7 +532,7 @@ import { AuthService } from '../services/auth.service';
       .drawer-close {
         width: 40px;
         height: 40px;
-        border: 1px solid rgba(84, 33, 44, 0.2);
+        border: 1px solid rgba(var(--brand-burgundy-rgb), 0.2);
         border-radius: 50%;
         background: transparent;
         color: inherit;
@@ -446,7 +552,7 @@ import { AuthService } from '../services/auth.service';
         justify-content: space-between;
         gap: 1rem;
         padding: 1.1rem 0;
-        border-bottom: 1px solid rgba(84, 33, 44, 0.12);
+        border-bottom: 1px solid rgba(var(--brand-burgundy-rgb), 0.12);
         color: inherit;
         font-family: Georgia, 'Times New Roman', serif;
         font-size: 1.25rem;
@@ -471,7 +577,7 @@ import { AuthService } from '../services/auth.service';
         width: 100%;
         padding: 1.1rem 0;
         border: 0;
-        border-bottom: 1px solid rgba(84, 33, 44, 0.12);
+        border-bottom: 1px solid rgba(var(--brand-burgundy-rgb), 0.12);
         background: transparent;
         color: inherit;
         font: inherit;
@@ -484,7 +590,7 @@ import { AuthService } from '../services/auth.service';
       .drawer-note {
         margin: auto 0 0;
         padding-top: 1.2rem;
-        border-top: 1px solid rgba(84, 33, 44, 0.16);
+        border-top: 1px solid rgba(var(--brand-burgundy-rgb), 0.16);
         color: #806b56;
         font-size: 0.8rem;
         letter-spacing: 0.04em;
@@ -550,6 +656,10 @@ import { AuthService } from '../services/auth.service';
           display: none;
         }
 
+        .account-button {
+          display: inline-flex;
+        }
+
         .nav-tools {
           grid-column: 3;
           justify-self: end;
@@ -570,6 +680,15 @@ import { AuthService } from '../services/auth.service';
         .drawer-backdrop,
         .side-drawer {
           animation-duration: 1ms;
+        }
+
+        .shipping-announcement-track {
+          width: 100%;
+          animation: none;
+        }
+
+        .shipping-announcement-group:nth-child(n + 2) {
+          display: none;
         }
       }
     `,

@@ -47,7 +47,7 @@ describe('CatalogPageComponent', () => {
     }).compileComponents();
     harness = await RouterTestingHarness.create();
     http = TestBed.inject(HttpTestingController);
-    component = await harness.navigateByUrl('/catalog', CatalogPageComponent);
+    component = await harness.navigateByUrl('/catalog?category=all', CatalogPageComponent);
     // Categories come from the API; the bundled list is only used to build a realistic response.
     http.expectOne('/api/categories').flush({
       success: true,
@@ -69,6 +69,19 @@ describe('CatalogPageComponent', () => {
   });
 
   afterEach(() => http.verify());
+
+  it('opens the category index at /catalog and links each card to its category', async () => {
+    const page = await harness.navigateByUrl('/catalog', CatalogPageComponent);
+    harness.detectChanges();
+
+    expect(page.categoryIndex()).toBe(true);
+    const links = harness.routeNativeElement?.querySelectorAll<HTMLAnchorElement>(
+      '.category-index-grid app-category-card a',
+    );
+    expect(links?.length).toBe(TestBed.inject(CategoryService).categories().length);
+    expect(links?.[0].getAttribute('href')).toBe('/catalog/bags');
+    expect(harness.routeNativeElement?.querySelector('.product-grid')).toBeNull();
+  });
 
   it('provides products for every requested category', () => {
     const categories = TestBed.inject(CategoryService).categories();
@@ -108,6 +121,13 @@ describe('CatalogPageComponent', () => {
       respond(category.id);
       harness.detectChanges();
       expect(page.filteredProducts().length).toBeGreaterThan(0);
+      expect(harness.routeNativeElement?.querySelector('#catalog-heading')?.textContent?.trim())
+        .toBe(category.label[TestBed.inject(StoreService).lang()]);
+      expect(
+        harness.routeNativeElement
+          ?.querySelector('.category-breadcrumb [aria-current="page"]')
+          ?.textContent?.trim(),
+      ).toBe(category.label[TestBed.inject(StoreService).lang()]);
       expect(
         page.filteredProducts().every(
           (product) =>

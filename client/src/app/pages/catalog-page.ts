@@ -3,7 +3,8 @@ import { StorefrontLoadingService } from '../services/storefront-loading.service
 import { CommonModule } from '@angular/common';
 import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { CategoryCardComponent } from '../components/category-card';
 import { ProductCardComponent } from '../components/product-card';
 import { Product } from '../models/store';
 import { CategoryService } from '../services/category.service';
@@ -16,7 +17,7 @@ type SortOrder = 'newest' | 'price-ascending' | 'price-descending';
 @Component({
   selector: 'app-catalog-page',
   standalone: true,
-  imports: [StorefrontSkeletonComponent, CommonModule, ProductCardComponent],
+  imports: [StorefrontSkeletonComponent, CommonModule, ProductCardComponent, CategoryCardComponent, RouterLink],
   templateUrl: './catalog-page.html',
   styleUrl: './catalog-page.scss',
 })
@@ -30,6 +31,10 @@ export class CatalogPageComponent {
   private readonly categoryService = inject(CategoryService);
 
   readonly categories = this.categoryService.categories;
+  readonly categoryIndex = signal(
+    !this.route.snapshot.paramMap.has('categoryId') &&
+      !this.route.snapshot.queryParamMap.has('category'),
+  );
   readonly products = this.productService.products;
   readonly lang = this.store.lang;
   readonly currency = this.store.currency;
@@ -54,15 +59,16 @@ export class CatalogPageComponent {
     const category = this.categoryService.getById(categoryId);
     const selectedCategoryId = category?.id ?? categoryId;
     return (
-      this.products().find(
+      category?.image ||
+      (this.products().find(
         (product) =>
           categoryId === 'all' ||
           product.category === selectedCategoryId ||
           product.additionalCategories?.includes(selectedCategoryId),
       )
         ?.images[0] ??
-      this.products()[0]?.images[0] ??
-      ''
+        this.products()[0]?.images[0] ??
+        '')
     );
   });
   readonly activeCategory = computed(() =>
@@ -114,17 +120,26 @@ export class CatalogPageComponent {
   });
 
   constructor() {
-    this.productService.loadCatalog();
     effect(() => {
       const selected = this.categoryId();
+      if (this.categoryIndex()) return;
+
+      if (selected === 'all') {
+        untracked(() => this.productService.loadCatalog());
+        return;
+      }
+
       const category = this.categoryService.getById(selected);
-      if (selected !== 'all' && category) {
+      if (category) {
         untracked(() => this.productService.loadCategory(category.slug));
       }
     });
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const routeCategory = params.get('categoryId');
       this.categoryId.set(routeCategory ?? 'all');
+      this.categoryIndex.set(
+        routeCategory === null && !this.route.snapshot.queryParamMap.has('category'),
+      );
     });
 
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
@@ -134,6 +149,7 @@ export class CatalogPageComponent {
 
       const queryCategory = params.get('category');
       this.categoryId.set(queryCategory ?? 'all');
+      this.categoryIndex.set(queryCategory === null);
     });
   }
 

@@ -28,9 +28,11 @@ import { AfterViewInit, Component, ElementRef, Input, OnDestroy, ViewChild } fro
       .mobile-panels {
         display: block;
         position: absolute;
-        inset: 0;
+        top: var(--stack-header-height, 0px);
+        right: 0;
+        left: 0;
         width: 100%;
-        height: 100%;
+        height: calc(100% - var(--stack-header-height, 0px));
         background-size: cover;
         background-repeat: no-repeat;
         background-position: center;

@@ -248,7 +248,7 @@ import { StoreService } from '../services/store.service';
         padding: 0.85rem 1rem;
         border: 1px solid rgba(184, 154, 99, 0.4);
         background: #faf7f1;
-        color: #641b2e;
+        color: var(--brand-burgundy);
       }
 
       .payment-method span {
@@ -331,12 +331,12 @@ import { StoreService } from '../services/store.service';
       }
 
       .proof-drop.has-file {
-        border-color: #641b2e;
+        border-color: var(--brand-burgundy);
       }
 
       .file-name {
         font-weight: 600;
-        color: #641b2e;
+        color: var(--brand-burgundy);
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -373,7 +373,7 @@ import { StoreService } from '../services/store.service';
         border: 1px solid rgba(184, 154, 99, 0.45);
         border-radius: 50%;
         background: #faf7f1;
-        color: #641b2e;
+        color: var(--brand-burgundy);
       }
 
       .success-mark svg {
@@ -394,7 +394,7 @@ import { StoreService } from '../services/store.service';
       }
 
       .success-box h2 {
-        color: #641b2e;
+        color: var(--brand-burgundy);
         font-family: Georgia, 'Times New Roman', serif;
         font-size: clamp(1.7rem, 4vw, 2.3rem);
         font-weight: 400;
@@ -423,7 +423,7 @@ import { StoreService } from '../services/store.service';
       }
 
       .order-number strong {
-        color: #641b2e;
+        color: var(--brand-burgundy);
         font-size: 1.2rem;
         letter-spacing: 0.08em;
       }

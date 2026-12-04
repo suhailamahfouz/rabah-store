@@ -173,18 +173,18 @@ const policies: Record<string, Record<Lang, PolicyCopy>> = {
   `,
   styles: [`
     :host { display: block; min-height: 60vh; padding: clamp(2rem, 7vw, 5rem) 1rem; background: #f7f3ed; color: #29221f; }
-    .policy-card { box-sizing: border-box; width: min(850px, 100%); margin: 0 auto; padding: clamp(1.4rem, 5vw, 3.5rem); border: 1px solid rgba(84, 33, 44, .12); border-radius: 1.4rem; background: #fffdf9; box-shadow: 0 20px 60px rgba(49, 31, 26, .07); }
-    .back-link { display: inline-block; margin-bottom: 2rem; color: #54212c; font-weight: 700; text-decoration-thickness: 1px; text-underline-offset: .2em; }
+    .policy-card { box-sizing: border-box; width: min(850px, 100%); margin: 0 auto; padding: clamp(1.4rem, 5vw, 3.5rem); border: 1px solid rgba(var(--brand-burgundy-rgb), .12); border-radius: 1.4rem; background: #fffdf9; box-shadow: 0 20px 60px rgba(49, 31, 26, .07); }
+    .back-link { display: inline-block; margin-bottom: 2rem; color: var(--brand-burgundy); font-weight: 700; text-decoration-thickness: 1px; text-underline-offset: .2em; }
     .eyebrow { margin: 0 0 .55rem; color: #a98756; font-size: .78rem; font-weight: 700; letter-spacing: .12em; }
-    h1 { margin: 0; color: #45111f; font-size: clamp(2rem, 5vw, 3.25rem); line-height: 1.2; }
+    h1 { margin: 0; color: var(--brand-burgundy-deep); font-size: clamp(2rem, 5vw, 3.25rem); line-height: 1.2; }
     .introduction { margin: 1rem 0 1.5rem; color: #675a50; font-size: 1.05rem; line-height: 1.8; }
     .approval-notice { padding: 1rem 1.2rem; border-inline-start: 4px solid #b89a63; border-radius: .6rem; background: #f5eee4; color: #573b26; line-height: 1.7; }
     .policy-section { padding: 1.4rem 0; border-bottom: 1px solid #eee5db; }
-    .policy-section h2 { margin: 0 0 .45rem; color: #54212c; font-size: 1.1rem; }
+    .policy-section h2 { margin: 0 0 .45rem; color: var(--brand-burgundy); font-size: 1.1rem; }
     .policy-section p { margin: 0; color: #645a52; line-height: 1.9; }
     .policy-links { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.7rem; }
-    .policy-links a { padding: .5rem .75rem; border: 1px solid #e6d9cd; border-radius: 999px; color: #54212c; font-size: .88rem; text-decoration: none; }
-    .policy-links a[aria-current="page"] { border-color: #54212c; background: #54212c; color: #fffdf9; }
+    .policy-links a { padding: .5rem .75rem; border: 1px solid #e6d9cd; border-radius: 999px; color: var(--brand-burgundy); font-size: .88rem; text-decoration: none; }
+    .policy-links a[aria-current="page"] { border-color: var(--brand-burgundy); background: var(--brand-burgundy); color: #fffdf9; }
     @media (max-width: 520px) { :host { padding-inline: .75rem; } .policy-card { border-radius: 1rem; } }
   `],
 })

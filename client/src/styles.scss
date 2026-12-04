@@ -2,14 +2,18 @@
 
 :root {
   color-scheme: light;
+  --brand-burgundy: #26070f;
+  --brand-burgundy-rgb: 38, 7, 15;
+  --brand-burgundy-deep: #180308;
+  --brand-burgundy-deep-rgb: 24, 3, 8;
   --page-bg: #f7f3ed;
   --surface: #fffdf9;
   --surface-alt: #f1e9df;
   --text: #29221f;
   --muted: #82776e;
-  --accent: #54212c;
+  --accent: var(--brand-burgundy);
   --accent-soft: #efe5dc;
-  --border: rgba(84, 33, 44, 0.12);
+  --border: rgba(var(--brand-burgundy-rgb), 0.12);
   --arabic-font: -apple-system, BlinkMacSystemFont, 'SF Arabic', 'Geeza Pro', 'Segoe UI', Tahoma, sans-serif;
 }
 
@@ -83,7 +87,7 @@ body .dashboard .side-bottom a svg { width: 1rem; height: 1rem; fill: none; stro
   body .dashboard .sidebar nav button.selected { box-shadow: inset -3px 0 #b89a63; }
   body .dashboard .nav-icon { width: 1.6rem; }
   body .dashboard .side-bottom { display: grid; }
-  body .dashboard button.mobile-menu-toggle { display: flex; align-items: center; gap: .5rem; margin: 0 0 .85rem auto; padding: .55rem .85rem; border-color: #e6d9cd; background: #fffdf9; color: #641b2e; }
+  body .dashboard button.mobile-menu-toggle { display: flex; align-items: center; gap: .5rem; margin: 0 0 .85rem auto; padding: .55rem .85rem; border-color: #e6d9cd; background: #fffdf9; color: var(--brand-burgundy); }
   body .dashboard button.mobile-sidebar-backdrop { display: block; position: fixed; z-index: 50; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0; background: rgba(25, 16, 18, .45); }
   body .dashboard .main-content { padding-top: .25rem; }
   body .dashboard .form-grid, body .dashboard .report-grid, body .dashboard .report-stats { grid-template-columns: 1fr; }
@@ -119,7 +123,7 @@ body .dashboard .image-card { min-width:0; padding:.4rem; border:1px solid #e6d9
 body .dashboard .image-card.primary { border-color:#b89a63; box-shadow:0 0 0 1px rgba(184,154,99,.2); }
 body .dashboard .image-preview { position:relative; aspect-ratio:1; overflow:hidden; border-radius:.48rem; background:#f1e9df; }
 body .dashboard .image-preview img { width:100%; height:100%; object-fit:cover; }
-body .dashboard .primary-badge, body .dashboard .uploading-badge { position:absolute; inset-inline-start:.35rem; padding:.18rem .36rem; border-radius:999px; background:rgba(69,17,31,.88); color:#fff; font-size:.64rem; }
+body .dashboard .primary-badge, body .dashboard .uploading-badge { position:absolute; inset-inline-start:.35rem; padding:.18rem .36rem; border-radius:999px; background:rgba(var(--brand-burgundy-deep-rgb), .88); color:#fff; font-size:.64rem; }
 body .dashboard .primary-badge { top:.35rem; }
 body .dashboard .uploading-badge { right:.35rem; bottom:.35rem; left:auto; background:rgba(92,69,43,.9); }
 body .dashboard .image-actions { display:flex; flex-wrap:wrap; gap:.3rem; margin-top:.45rem; }

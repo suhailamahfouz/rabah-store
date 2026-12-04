@@ -1,7 +1,7 @@
 :host {
   display: block;
   --ivory: #f7f3ed;
-  --burgundy: #54212c;
+  --burgundy: var(--brand-burgundy);
   --gold: #c4a16b;
   --ink: #29221f;
   --muted: #82776e;
@@ -167,8 +167,13 @@
 }
 
 .section-heading .eyebrow {
-  margin-bottom: 0.55rem;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 0.65rem;
   color: #96794f;
+  font-size: 0.63rem;
+  font-weight: 600;
   letter-spacing: 0.18em;
 }
 
@@ -251,7 +256,7 @@
   width: 40px;
   height: 40px;
   place-items: center;
-  border: 1px solid rgba(84, 33, 44, 0.2);
+  border: 1px solid rgba(var(--brand-burgundy-rgb), 0.2);
   border-radius: 50%;
   background: transparent;
   color: var(--burgundy);
@@ -277,11 +282,16 @@
   scroll-behavior: smooth;
   scroll-snap-type: x mandatory;
   scrollbar-width: thin;
-  scrollbar-color: rgba(84, 33, 44, 0.25) transparent;
+  scrollbar-color: rgba(var(--brand-burgundy-rgb), 0.25) transparent;
 }
 
 .product-card {
   min-width: 0;
+  overflow: hidden;
+  border: 1px solid rgba(var(--brand-burgundy-rgb), 0.09);
+  border-radius: 0.55rem;
+  background: #fffdf9;
+  box-shadow: 0 5px 18px rgba(44, 31, 25, 0.045);
   scroll-snap-align: start;
 }
 
@@ -308,11 +318,13 @@
 .product-badge {
   position: absolute;
   top: 0.85rem;
-  left: 0.85rem;
+  inset-inline-start: 0.85rem;
   padding: 0.48rem 0.7rem;
+  border-radius: 999px;
   background: rgba(247, 243, 237, 0.94);
   color: var(--burgundy);
   font-size: 0.62rem;
+  font-weight: 600;
   letter-spacing: 0.06em;
 }
 
@@ -320,11 +332,13 @@
   background: var(--burgundy);
   color: #fffdf9;
   font-size: 0.75rem;
-  border-radius: 0.35rem;
 }
 
 .product-info {
-  padding: 1rem 0.1rem 0;
+  display: flex;
+  min-height: 4.8rem;
+  flex-direction: column;
+  padding: 0.9rem 0.85rem 1rem;
 }
 
 .product-title-row,
@@ -346,16 +360,24 @@
 }
 
 .product-info > p {
+  display: -webkit-box;
   overflow: hidden;
-  margin: 0.4rem 0 0.7rem;
+  min-height: 2.5em;
+  margin: 0.4rem 0 0.35rem;
   color: var(--muted);
   font-size: 0.76rem;
   line-height: 1.55;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.product-info > p:empty {
+  display: none;
 }
 
 .price-row {
+  margin-top: auto;
+  padding-top: 0.45rem;
   justify-content: flex-start;
   gap: 0.65rem;
   color: var(--burgundy);
@@ -440,6 +462,10 @@
 
   .hero {
     align-items: center;
+  }
+
+  .hero-content {
+    transform: translateY(2.5rem);
   }
 
   .hero-content h1 {

@@ -213,7 +213,7 @@ import { StoreService } from '../services/store.service';
 
       .remove-btn:hover,
       .remove-btn:focus-visible {
-        color: #641b2e;
+        color: var(--brand-burgundy);
         background: #f7efe9;
       }
 

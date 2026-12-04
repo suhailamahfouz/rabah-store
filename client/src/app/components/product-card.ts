@@ -82,7 +82,7 @@ import { Lang, Product } from '../models/store';
         background: #fffdf9;
       }
 
-      .stock-badge { position: absolute; inset-block-start: .85rem; inset-inline-start: .85rem; padding: .5rem .7rem; border-radius: .35rem; background: #54212c; color: #fffdf9; font-size: .75rem; font-weight: 700; }
+      .stock-badge { position: absolute; inset-block-start: .85rem; inset-inline-start: .85rem; padding: .5rem .7rem; border-radius: .35rem; background: var(--brand-burgundy); color: #fffdf9; font-size: .75rem; font-weight: 700; }
       .out-of-stock .image-link img { opacity: .75; }
       .add-button:disabled { background: #e9e2db; color: #74665c; cursor: not-allowed; }
 
@@ -114,7 +114,7 @@ import { Lang, Product } from '../models/store';
         top: 0.8rem;
         left: 0.8rem;
         padding: 0.45rem 0.6rem;
-        background: #641b2e;
+        background: var(--brand-burgundy);
         color: #faf7f1;
         font-size: 0.65rem;
         letter-spacing: 0.06em;
@@ -131,7 +131,7 @@ import { Lang, Product } from '../models/store';
         border: 0;
         border-radius: 50%;
         background: rgba(250, 247, 241, 0.92);
-        color: #641b2e;
+        color: var(--brand-burgundy);
         cursor: pointer;
       }
 
@@ -144,7 +144,7 @@ import { Lang, Product } from '../models/store';
       }
 
       .favorite-button.is-favorite svg {
-        fill: #641b2e;
+        fill: var(--brand-burgundy);
       }
 
       .quick-actions {
@@ -227,7 +227,7 @@ import { Lang, Product } from '../models/store';
       }
 
       .product-name:hover {
-        color: #641b2e;
+        color: var(--brand-burgundy);
       }
 
       .product-description {
@@ -243,7 +243,7 @@ import { Lang, Product } from '../models/store';
       }
 
       .current-price {
-        color: #641b2e;
+        color: var(--brand-burgundy);
         font-size: 0.88rem;
         font-weight: 600;
       }

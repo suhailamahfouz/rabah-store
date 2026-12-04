@@ -25,7 +25,7 @@ import { CommonModule } from '@angular/common';
     .picture{aspect-ratio:3/4;border-radius:18px}.line{height:12px;width:85%;margin-top:16px}.short{height:10px;width:40%;margin-top:10px}
     .detail .skeleton-card:first-child{grid-column:1/-1}.detail .skeleton-card:first-child .picture{aspect-ratio:1}
     .slow-note{text-align:center;font-size:.85rem;color:#78695f;margin:1.5rem 0}
-    .recovery{padding:2rem 1rem;text-align:center;background:#f0ece7;border-radius:18px;color:#54212c}
+    .recovery{padding:2rem 1rem;text-align:center;background:#f0ece7;border-radius:18px;color:var(--brand-burgundy)}
     button{border:0;border-radius:30px;background:#651d32;color:white;padding:.8rem 1.6rem;font:inherit;cursor:pointer}
     button:focus-visible{outline:2px solid #651d32;outline-offset:4px}
     @media(min-width:768px){.skeleton-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:1.5rem}.detail{grid-template-columns:1fr 1fr}.detail .skeleton-card:first-child{grid-column:auto}}
