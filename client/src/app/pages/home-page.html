@@ -1,4 +1,8 @@
-<div class="home-page" [appStackedScroll]="stackedPreview">
+<div
+  class="home-page"
+  [appStackedScroll]="true"
+  [appStackedScrollMobileOnly]="!stackedPreview"
+>
 <section class="hero">
   <app-hero-media [poster]="heroPoster()" />
   <div class="hero-shade" aria-hidden="true"></div>
