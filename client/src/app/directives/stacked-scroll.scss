@@ -73,10 +73,10 @@
   box-shadow: 0 -14px 28px rgb(49 37 31 / 0.12);
 }
 
-/* Product and category content is purposefully not sticky. It can exceed one
-   viewport and must continue to scroll normally without clipping. */
+/* Keep content panels unclipped so taller content can continue scrolling. */
 .home-page.scroll-preview > .curated-section {
-  position: relative;
+  position: sticky;
+  top: var(--stack-top, 0);
   z-index: 3;
   isolation: isolate;
   width: 100%;
@@ -87,7 +87,7 @@
 }
 
 .home-page.scroll-preview > .featured-collection-visual {
-  z-index: 4;
+  z-index: 5;
   display: grid;
   width: 100%;
   align-items: center;
@@ -98,7 +98,7 @@
 }
 
 .home-page.scroll-preview > .categories-section {
-  z-index: 2;
+  z-index: 4;
   isolation: isolate;
   position: sticky;
   top: var(--stack-top, 0);
@@ -130,6 +130,7 @@
   .home-page.scroll-preview > .hero,
   .home-page.scroll-preview > .site-promo,
   .home-page.scroll-preview > .featured-collection-visual,
+  .home-page.scroll-preview > .curated-section,
   .home-page.scroll-preview > .categories-section {
     position: relative;
     top: auto;
