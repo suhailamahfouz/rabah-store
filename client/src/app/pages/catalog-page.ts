@@ -31,6 +31,10 @@ export class CatalogPageComponent {
   private readonly categoryService = inject(CategoryService);
 
   readonly categories = this.categoryService.categories;
+  readonly showCategoryIndex = computed(() =>
+    this.categoryIndex() &&
+    (this.categories().length > 0 || this.network.busy('/api/categories')),
+  );
   readonly categoryIndex = signal(
     !this.route.snapshot.paramMap.has('categoryId') &&
       !this.route.snapshot.queryParamMap.has('category'),
@@ -47,6 +51,7 @@ export class CatalogPageComponent {
     }
     else this.productService.loadCategory(this.categoryId());
   }
+  retryCategories(): void { this.categoryService.reload(); }
   loadMore(): void { this.productService.loadNextPage(); }
   readonly categoryId = signal('all');
   readonly requestPrefix = computed(() => this.categoryId() === 'all' ? '/api/products?limit=24&page=' : '/api/products?category=' + encodeURIComponent(this.categoryId()) + '&');
@@ -122,7 +127,10 @@ export class CatalogPageComponent {
   constructor() {
     effect(() => {
       const selected = this.categoryId();
-      if (this.categoryIndex()) return;
+      if (this.categoryIndex()) {
+        untracked(() => this.productService.loadCatalog());
+        return;
+      }
 
       if (selected === 'all') {
         untracked(() => this.productService.loadCatalog());

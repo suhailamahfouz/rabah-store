@@ -13,12 +13,21 @@ describe('Direct storefront navigation loads products', () => {
     description: { ar: '', en: '' }, shortDescription: { ar: '', en: '' }, price: 100, originalPrice: 100,
     stock: 8, rating: 0, reviewCount: 0, category: 'bags-id', createdAt: '2026-01-01', colors: [], variants: [], images: [], features: [], isBestSeller: true };
   beforeEach(() => {
-    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    vi.stubGlobal('matchMedia', () => ({
+      matches: false,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
     localStorage.removeItem('rabah-cart');
     TestBed.configureTestingModule({ providers: [provideHttpClient(withInterceptors([storefrontLoadingInterceptor])), provideHttpClientTesting(), provideRouter(routes)] });
   });
-  afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+  afterEach(() => {
+    TestBed.resetTestingModule();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
   for (const route of ['/', '/catalog', '/product/sample-bag']) {
     it(`loads MongoDB data when opening ${route} without visiting another page first`, async () => {
       const harness = await RouterTestingHarness.create();

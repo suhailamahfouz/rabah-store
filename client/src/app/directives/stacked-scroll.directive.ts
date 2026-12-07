@@ -73,21 +73,26 @@ export class StackedScrollDirective implements AfterViewInit, OnDestroy {
     if (this.listeningForMobileChange || !this.mobileQuery) return;
     if (typeof this.mobileQuery.addEventListener === 'function') {
       this.mobileQuery.addEventListener('change', this.updateForMobileBreakpoint);
-    } else {
+      this.listeningForMobileChange = true;
+    } else if (typeof this.mobileQuery.addListener === 'function') {
       this.mobileQuery.addListener(this.updateForMobileBreakpoint);
       this.usingLegacyMobileListener = true;
+      this.listeningForMobileChange = true;
     }
-    this.listeningForMobileChange = true;
   }
 
   private removeMobileBreakpointListener(): void {
     if (!this.listeningForMobileChange || !this.mobileQuery) return;
     if (this.usingLegacyMobileListener) {
-      this.mobileQuery.removeListener(this.updateForMobileBreakpoint);
-      this.usingLegacyMobileListener = false;
+      if (typeof this.mobileQuery.removeListener === 'function') {
+        this.mobileQuery.removeListener(this.updateForMobileBreakpoint);
+      }
     } else {
-      this.mobileQuery.removeEventListener('change', this.updateForMobileBreakpoint);
+      if (typeof this.mobileQuery.removeEventListener === 'function') {
+        this.mobileQuery.removeEventListener('change', this.updateForMobileBreakpoint);
+      }
     }
+    this.usingLegacyMobileListener = false;
     this.listeningForMobileChange = false;
   }
 

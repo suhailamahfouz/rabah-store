@@ -1,14 +1,20 @@
 <section
   class="catalog-page"
   [class.category-page]="!!activeCategory()"
-  [class.category-index-page]="categoryIndex()"
+  [class.category-index-page]="showCategoryIndex()"
   [attr.dir]="lang() === 'ar' ? 'rtl' : 'ltr'"
 >
-  <section class="category-index" *ngIf="categoryIndex(); else catalogView">
+  <section class="category-index" *ngIf="showCategoryIndex(); else catalogView">
     <header class="category-index-heading">
       <p class="eyebrow">{{ lang() === 'ar' ? 'تسوقي حسب الفئة' : 'BROWSE THE COLLECTION' }}</p>
       <h1>{{ lang() === 'ar' ? 'التصنيفات' : 'Categories' }}</h1>
     </header>
+    <app-storefront-skeleton
+      *ngIf="network.busy('/api/categories') || network.failed('/api/categories')"
+      [lang]="lang()"
+      [failed]="network.failed('/api/categories')"
+      (retry)="retryCategories()"
+    />
     <div class="category-index-grid">
       <app-category-card
         *ngFor="let category of categories()"

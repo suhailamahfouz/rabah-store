@@ -15,18 +15,22 @@ class StackedScrollTestHost {
 describe('stacked scroll breakpoint', () => {
   let mobileMatches: boolean;
   let breakpointListener: (() => void) | undefined;
+  let addModernListener: ReturnType<typeof vi.fn>;
+  let removeModernListener: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     mobileMatches = false;
     breakpointListener = undefined;
+    addModernListener = vi.fn((_type: string, listener: () => void) => {
+      breakpointListener = listener;
+    });
+    removeModernListener = vi.fn();
     vi.stubGlobal('matchMedia', vi.fn(() => ({
       get matches() {
         return mobileMatches;
       },
-      addEventListener: (_type: string, listener: () => void) => {
-        breakpointListener = listener;
-      },
-      removeEventListener: vi.fn(),
+      addEventListener: addModernListener,
+      removeEventListener: removeModernListener,
     })));
     TestBed.configureTestingModule({ imports: [StackedScrollTestHost] });
   });
@@ -51,6 +55,9 @@ describe('stacked scroll breakpoint', () => {
     mobileMatches = false;
     breakpointListener?.();
     expect(panel.classList.contains('scroll-preview')).toBe(false);
+
+    fixture.destroy();
+    expect(removeModernListener).toHaveBeenCalledWith('change', breakpointListener);
   });
 
   it('keeps the preview active at every viewport width', () => {
@@ -59,5 +66,37 @@ describe('stacked scroll breakpoint', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('main').classList.contains('scroll-preview')).toBe(true);
+  });
+
+  it('supports legacy MediaQueryList listeners and removes them on destroy', () => {
+    let legacyListener: (() => void) | undefined;
+    const addLegacyListener = vi.fn((listener: () => void) => { legacyListener = listener; });
+    const removeLegacyListener = vi.fn();
+    vi.stubGlobal('matchMedia', () => ({
+      get matches() {
+        return mobileMatches;
+      },
+      addListener: addLegacyListener,
+      removeListener: removeLegacyListener,
+    }));
+
+    const fixture = TestBed.createComponent(StackedScrollTestHost);
+    fixture.detectChanges();
+    mobileMatches = true;
+    legacyListener?.();
+    expect(fixture.nativeElement.querySelector('main').classList.contains('scroll-preview')).toBe(true);
+
+    fixture.destroy();
+    expect(addLegacyListener).toHaveBeenCalledWith(legacyListener);
+    expect(removeLegacyListener).toHaveBeenCalledWith(legacyListener);
+  });
+
+  it('does not throw when MediaQueryList has no change-listener methods', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+
+    const fixture = TestBed.createComponent(StackedScrollTestHost);
+    expect(() => fixture.detectChanges()).not.toThrow();
+    expect(fixture.nativeElement.querySelector('main').classList.contains('scroll-preview')).toBe(true);
+    fixture.destroy();
   });
 });
