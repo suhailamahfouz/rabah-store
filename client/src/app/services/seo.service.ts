@@ -21,25 +21,27 @@ interface SeoPage {
   structuredData?: Record<string, unknown>;
 }
 
+const BRAND_NAME = 'RABAH Store';
+
 const POLICY_SEO: Record<string, { ar: { title: string; description: string }; en: { title: string; description: string } }> = {
   privacy: {
-    ar: { title: 'سياسة الخصوصية | RABAH', description: 'مسودة سياسة الخصوصية لمتجر RABAH، قيد اعتماد مالك المتجر والمراجعة القانونية.' },
-    en: { title: 'Privacy Policy | RABAH', description: 'Draft RABAH Store privacy policy, pending store-owner approval and legal review.' },
+    ar: { title: 'سياسة الخصوصية | RABAH Store', description: 'مسودة سياسة الخصوصية لمتجر RABAH، قيد اعتماد مالك المتجر والمراجعة القانونية.' },
+    en: { title: 'Privacy Policy | RABAH Store', description: 'Draft RABAH Store privacy policy, pending store-owner approval and legal review.' },
   },
   terms: {
-    ar: { title: 'الشروط والأحكام | RABAH', description: 'مسودة شروط وأحكام متجر RABAH، قيد اعتماد مالك المتجر والمراجعة القانونية.' },
-    en: { title: 'Terms and Conditions | RABAH', description: 'Draft RABAH Store terms and conditions, pending store-owner approval and legal review.' },
+    ar: { title: 'الشروط والأحكام | RABAH Store', description: 'مسودة شروط وأحكام متجر RABAH، قيد اعتماد مالك المتجر والمراجعة القانونية.' },
+    en: { title: 'Terms and Conditions | RABAH Store', description: 'Draft RABAH Store terms and conditions, pending store-owner approval and legal review.' },
   },
   returns: {
-    ar: { title: 'الاستبدال والاسترجاع | RABAH', description: 'مسودة سياسة الاستبدال والاسترجاع لمتجر RABAH، قيد اعتماد مالك المتجر.' },
-    en: { title: 'Returns and Exchanges | RABAH', description: 'Draft RABAH Store returns and exchanges policy, pending store-owner approval.' },
+    ar: { title: 'الاستبدال والاسترجاع | RABAH Store', description: 'مسودة سياسة الاستبدال والاسترجاع لمتجر RABAH، قيد اعتماد مالك المتجر.' },
+    en: { title: 'Returns and Exchanges | RABAH Store', description: 'Draft RABAH Store returns and exchanges policy, pending store-owner approval.' },
   },
   shipping: {
-    ar: { title: 'الشحن والتوصيل | RABAH', description: 'مسودة سياسة الشحن والتوصيل لمتجر RABAH، قيد اعتماد مالك المتجر.' },
-    en: { title: 'Shipping and Delivery | RABAH', description: 'Draft RABAH Store shipping and delivery policy, pending store-owner approval.' },
+    ar: { title: 'الشحن والتوصيل | RABAH Store', description: 'مسودة سياسة الشحن والتوصيل لمتجر RABAH، قيد اعتماد مالك المتجر.' },
+    en: { title: 'Shipping and Delivery | RABAH Store', description: 'Draft RABAH Store shipping and delivery policy, pending store-owner approval.' },
   },
   contact: {
-    ar: { title: 'التواصل ودعم العملاء | RABAH', description: 'معلومات التواصل ودعم العملاء لمتجر RABAH، بانتظار اعتماد بيانات المتجر.' },
+    ar: { title: 'التواصل ودعم العملاء | RABAH Store', description: 'معلومات التواصل ودعم العملاء لمتجر RABAH، بانتظار اعتماد بيانات المتجر.' },
     en: { title: 'Contact and Customer Support | RABAH', description: 'RABAH Store contact and customer-support details, pending approved store information.' },
   },
 };
@@ -104,15 +106,18 @@ export class SeoService {
     const isArabic = context.language === 'ar';
     const storeName = this.storeName(context.storeName);
     return {
-      title: isArabic ? `${storeName} | أناقة مختارة لكل يوم` : `${storeName} | Everyday elegance, thoughtfully chosen`,
+      title: isArabic
+        ? `${storeName} مصر | شنط وإكسسوارات وهدايا أنيقة`
+        : `${storeName} Egypt | Bags, Accessories & Gifts`,
       description: isArabic
-        ? 'اكتشف تشكيلة RABAH المختارة من الإكسسوارات والهدايا والقطع الأنيقة لكل يوم.'
-        : 'Discover RABAH’s thoughtfully chosen accessories, gifts, and elegant everyday essentials.',
+        ? `تسوّقي شنط وإكسسوارات وهدايا مختارة من ${storeName} في مصر. اكتشفي قطعًا أنيقة تضيف لمسة مميزة لكل يوم.`
+        : `Shop thoughtfully selected bags, accessories, and gifts at ${storeName} Egypt. Discover elegant pieces for every day.`,
       canonicalPath: '/',
       image: '/logo-gold.png',
-      imageAlt: storeName,
+      imageAlt: BRAND_NAME,
       type: 'website',
       indexable: true,
+      structuredData: this.homeStructuredData(),
     };
   }
 
@@ -136,18 +141,39 @@ export class SeoService {
     const language = context.language;
     const storeName = this.storeName(context.storeName);
     const name = this.localized(category.label, language);
-    const description = this.localized(category.description, language)
-      || (language === 'ar'
-        ? `تسوق تشكيلة ${name} المختارة من ${storeName}.`
+    const isArabicBags = category.slug === 'bags' && language === 'ar';
+    const categoryDescription = this.localized(category.description, language);
+    const description = isArabicBags
+      ? `تسوّقي شنط حريمي أنيقة من ${storeName}، واكتشفي حقائب تضيف لمسة مميزة لإطلالتك.`
+      : categoryDescription
+        || (language === 'ar'
+        ? `تسوّقي ${name} من ${storeName}، واكتشفي اختيارات أنيقة تناسب استخدامك اليومي.`
         : `Shop the curated ${name} collection from ${storeName}.`);
+    const canonicalPath = `/catalog/${encodeURIComponent(category.slug)}`;
+    const canonicalUrl = this.absoluteUrl(this.localizedPath(canonicalPath, language));
     return {
-      title: language === 'ar' ? `${name} | ${storeName}` : `${name} | ${storeName}`,
+      title: isArabicBags
+        ? `شنط حريمي | ${storeName} مصر`
+        : language === 'ar' ? `${name} من ${storeName} | تسوّقي الآن` : `${name} | ${storeName} Egypt`,
       description,
-      canonicalPath: `/catalog/${encodeURIComponent(category.slug)}`,
+      canonicalPath,
       image: category.image || '/logo-gold.png',
       imageAlt: name,
       type: 'website',
       indexable: true,
+      structuredData: {
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        '@id': `${canonicalUrl}#webpage`,
+        url: canonicalUrl,
+        name: `${name} | ${storeName}`,
+        description: this.cleanText(description, 5000),
+        breadcrumb: this.breadcrumbSchema([
+          { name: language === 'ar' ? 'الرئيسية' : 'Home', url: this.absoluteUrl(this.localizedPath('/', language)) },
+          { name: language === 'ar' ? 'المتجر' : 'Shop', url: this.absoluteUrl(this.localizedPath('/catalog', language)) },
+          { name, url: canonicalUrl },
+        ]),
+      },
     };
   }
 
@@ -159,30 +185,54 @@ export class SeoService {
       || this.localized(product.description, language)
       || (language === 'ar' ? `تسوق ${name} من ${storeName}.` : `Shop ${name} from ${storeName}.`);
     const canonicalPath = `/product/${encodeURIComponent(product.slug)}`;
+    const canonicalUrl = this.absoluteUrl(this.localizedPath(canonicalPath, language));
     const image = product.images.find(Boolean) || '/logo-gold.png';
+    const category = context.categories.find((item) => item.id === product.category || item.slug === product.category);
+    const breadcrumbItems = [
+      { name: language === 'ar' ? 'الرئيسية' : 'Home', url: this.absoluteUrl(this.localizedPath('/', language)) },
+      { name: language === 'ar' ? 'المتجر' : 'Shop', url: this.absoluteUrl(this.localizedPath('/catalog', language)) },
+      ...(category ? [{
+        name: this.localized(category.label, language),
+        url: this.absoluteUrl(this.localizedPath(`/catalog/${encodeURIComponent(category.slug)}`, language)),
+      }] : []),
+      { name, url: canonicalUrl },
+    ];
     const schema: Record<string, unknown> = {
       '@context': 'https://schema.org',
-      '@type': 'Product',
-      name,
-      description: this.cleanText(description, 5000),
-      sku: product.sku || product.slug,
-      image: product.images.filter(Boolean).map((item) => this.absoluteUrl(item)),
-      url: this.absoluteUrl(this.localizedPath(canonicalPath, language)),
-      brand: { '@type': 'Brand', name: storeName },
-      offers: {
-        '@type': 'Offer',
-        url: this.absoluteUrl(this.localizedPath(canonicalPath, language)),
-        priceCurrency: context.currency || 'EGP',
-        price: product.price,
-        availability: product.stock > 0
-          ? 'https://schema.org/InStock'
-          : 'https://schema.org/OutOfStock',
-        itemCondition: 'https://schema.org/NewCondition',
-      },
+      '@graph': [
+        {
+          '@type': 'Product',
+          '@id': `${canonicalUrl}#product`,
+          name,
+          description: this.cleanText(description, 5000),
+          sku: product.sku || product.slug,
+          image: product.images.filter(Boolean).map((item) => this.absoluteUrl(item)),
+          url: canonicalUrl,
+          brand: { '@type': 'Brand', name: storeName },
+          offers: {
+            '@type': 'Offer',
+            url: canonicalUrl,
+            priceCurrency: context.currency || 'EGP',
+            price: product.price,
+            availability: product.stock > 0
+              ? 'https://schema.org/InStock'
+              : 'https://schema.org/OutOfStock',
+            itemCondition: 'https://schema.org/NewCondition',
+          },
+        },
+        {
+          '@type': 'WebPage',
+          '@id': `${canonicalUrl}#webpage`,
+          url: canonicalUrl,
+          name: `${name} | ${storeName}`,
+          mainEntity: { '@id': `${canonicalUrl}#product` },
+          breadcrumb: this.breadcrumbSchema(breadcrumbItems),
+        },
+      ],
     };
 
     return {
-      title: `${name} | ${storeName}`,
+      title: language === 'ar' ? `${name} | ${storeName} مصر` : `${name} | ${storeName} Egypt`,
       description,
       canonicalPath,
       image,
@@ -254,7 +304,7 @@ export class SeoService {
     this.setMeta('property', 'og:url', canonical);
     this.setMeta('property', 'og:image', image);
     this.setMeta('property', 'og:image:alt', page.imageAlt || this.storeName(context.storeName));
-    this.setMeta('property', 'og:site_name', this.storeName(context.storeName));
+    this.setMeta('property', 'og:site_name', BRAND_NAME);
     this.setMeta('property', 'og:locale', locale);
     this.setMeta('property', 'og:locale:alternate', alternateLocale);
     this.setMeta('name', 'twitter:card', 'summary_large_image');
@@ -288,6 +338,11 @@ export class SeoService {
     let element = this.document.head.querySelector<HTMLLinkElement>(`link[data-rabah-seo="${key}"]`);
     if (!element && key === 'canonical') {
       element = this.document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    }
+    if (!element && attributes['rel'] === 'alternate' && attributes['hreflang']) {
+      element = this.document.head.querySelector<HTMLLinkElement>(
+        `link[rel="alternate"][hreflang="${attributes['hreflang']}"]`,
+      );
     }
     if (!element) {
       element = this.document.createElement('link');
@@ -335,6 +390,53 @@ export class SeoService {
   }
 
   private storeName(value: string): string {
-    return this.cleanText(value || 'RABAH', 80);
+    const name = this.cleanText(value || 'RABAH', 80);
+    return name.toLocaleLowerCase() === 'rabah' ? BRAND_NAME : name;
+  }
+
+  private homeStructuredData(): Record<string, unknown> {
+    const siteUrl = this.absoluteUrl('/');
+    const logoUrl = this.absoluteUrl('/logo-gold.png');
+    const organizationId = `${siteUrl}#organization`;
+    return {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'WebSite',
+          '@id': `${siteUrl}#website`,
+          url: siteUrl,
+          name: BRAND_NAME,
+          alternateName: ['RABAH', 'رباح', 'رباح ستور'],
+          publisher: { '@id': organizationId },
+        },
+        {
+          '@type': 'Organization',
+          '@id': organizationId,
+          name: BRAND_NAME,
+          url: siteUrl,
+          logo: { '@type': 'ImageObject', url: logoUrl },
+        },
+        {
+          '@type': 'OnlineStore',
+          '@id': `${siteUrl}#online-store`,
+          name: BRAND_NAME,
+          url: siteUrl,
+          logo: logoUrl,
+          parentOrganization: { '@id': organizationId },
+        },
+      ],
+    };
+  }
+
+  private breadcrumbSchema(items: Array<{ name: string; url: string }>): Record<string, unknown> {
+    return {
+      '@type': 'BreadcrumbList',
+      itemListElement: items.map((item, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        name: item.name,
+        item: item.url,
+      })),
+    };
   }
 }

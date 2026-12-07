@@ -19,6 +19,10 @@ test('robots keeps private pages out of crawls and exposes the root sitemap', ()
 
   assert.match(robots, /Disallow: \/checkout/);
   assert.match(robots, /Disallow: \/admin\//);
+  assert.match(robots, /Allow: \/api\/products/);
+  assert.match(robots, /Allow: \/api\/categories/);
+  assert.match(robots, /Allow: \/api\/store-settings/);
+  assert.match(robots, /Disallow: \/api\//);
   assert.match(robots, /Allow: \/api\/sitemap\.xml/);
   assert.match(robots, /Sitemap: https:\/\/rabah\.example\/sitemap\.xml/);
 });

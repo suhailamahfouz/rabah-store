@@ -8,6 +8,10 @@ Disallow: /orders
 Disallow: /track-order
 Disallow: /login
 Disallow: /auth
+Allow: /api/products
+Allow: /api/categories
+Allow: /api/store-settings
+Allow: /api/sitemap.xml
 Disallow: /api/
 
 Sitemap: https://rabah-store.onrender.com/sitemap.xml

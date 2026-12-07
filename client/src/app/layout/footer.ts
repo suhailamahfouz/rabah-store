@@ -12,8 +12,8 @@ import { StoreService } from '../services/store.service';
       <div class="container">
         <div class="footer-top">
           <div class="footer-brand">
-            <p class="eyebrow"><img class="footer-logo" [src]="store.storeSettings().logoUrl || '/logo-gold.png'" [alt]="store.storeSettings().storeName" /></p>
-            <h3>{{ store.lang() === 'ar' ? 'أناقة لكل يوم.' : 'Everyday elegance, thoughtfully chosen.' }}</h3>
+            <p class="eyebrow"><img class="footer-logo" [src]="store.storeSettings().logoUrl || '/logo-gold.png'" alt="RABAH Store" /></p>
+            <h3>{{ store.lang() === 'ar' ? 'RABAH Store — أناقة لكل يوم.' : 'RABAH Store — Everyday elegance, thoughtfully chosen.' }}</h3>
             <p class="brand-note">{{ store.lang() === 'ar' ? 'اختيارات مميزة تضيف لمسة جميلة لكل تفاصيل يومك.' : 'Thoughtfully chosen pieces to make every day feel a little more special.' }}</p>
           </div>
           <nav class="footer-links" [attr.aria-label]="store.lang() === 'ar' ? 'روابط سريعة' : 'Quick links'">

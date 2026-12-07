@@ -39,10 +39,10 @@ import { AuthService } from '../services/auth.service';
           <span></span>
         </button>
 
-        <a routerLink="/" class="brand" aria-label="RABAH home">
+        <a routerLink="/" class="brand" aria-label="RABAH Store home">
           <img
             [src]="store.storeSettings().logoUrl || '/logo-plat.png'"
-            [alt]="store.storeSettings().storeName"
+            alt="RABAH Store"
           />
         </a>
 
@@ -141,10 +141,10 @@ import { AuthService } from '../services/auth.service';
           (keydown.escape)="closeMenu()"
         >
           <div class="drawer-heading">
-            <a routerLink="/" class="drawer-brand" aria-label="RABAH home" (click)="closeMenu()">
+            <a routerLink="/" class="drawer-brand" aria-label="RABAH Store home" (click)="closeMenu()">
               <img
                 [src]="store.storeSettings().logoUrl || '/logo-plat.png'"
-                [alt]="store.storeSettings().storeName"
+                alt="RABAH Store"
               />
             </a>
             <button
