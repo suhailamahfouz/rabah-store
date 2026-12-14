@@ -53,7 +53,7 @@ const productSchema = new Schema(
     colorOptions: [{
       name: bilingual(true, 60),
       hex: { type: String, required: true, match: /^#[0-9a-fA-F]{6}$/ },
-      pattern: { type: String, enum: ['tiger', 'leopard', 'zebra', 'snake', 'cow'] },
+      pattern: { type: String, enum: ['tiger', 'snake'] },
       _id: false,
     }],
     stock: { type: Number, min: 0, default: 0 },

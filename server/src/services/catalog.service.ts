@@ -29,7 +29,7 @@ const productProjection = {
 } as const;
 
 export interface ProductView {
-  colorOptions: Array<{ hex: string; name: { ar: string; en: string }; pattern?: 'tiger' | 'leopard' | 'zebra' | 'snake' | 'cow' }>;
+  colorOptions: Array<{ hex: string; name: { ar: string; en: string }; pattern?: 'tiger' | 'snake' }>;
   id: string;
   sku: string;
   slug: string;

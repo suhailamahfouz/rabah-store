@@ -15,7 +15,7 @@ test('color edits are independent of stock and omitted colors stay omitted in PA
 });
 
 test('patterned color options preserve supported print types and reject unknown types', () => {
-  const tiger = { hex: '#d49332', name: { ar: 'نقشة تايجر', en: 'Tiger print' }, pattern: 'tiger' };
+  const tiger = { hex: '#d49332', name: { ar: 'تايجر', en: 'Tiger' }, pattern: 'tiger' };
   const parsed = adminProductUpdateSchema.parse({ colorOptions: [tiger] });
   assert.deepEqual(parsed.colorOptions?.[0], { ...tiger, hex: '#D49332' });
   assert.equal(adminProductUpdateSchema.safeParse({

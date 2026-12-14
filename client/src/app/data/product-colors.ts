@@ -1,4 +1,4 @@
-export type ProductColorPattern = 'tiger' | 'leopard' | 'zebra' | 'snake' | 'cow';
+export type ProductColorPattern = 'tiger' | 'snake';
 export interface ProductColor { hex: string; name: { ar: string; en: string }; pattern?: ProductColorPattern; }
 const color = (hex: string, ar: string, en: string, pattern?: ProductColorPattern): ProductColor => ({
   hex, name: { ar, en }, ...(pattern ? { pattern } : {}),
@@ -8,14 +8,8 @@ export function productColorBackground(color: ProductColor): string {
   switch (color.pattern) {
     case 'tiger':
       return 'repeating-linear-gradient(128deg, #171311 0 3px, #c87825 3px 6px, #e6b45e 6px 9px, #191512 9px 11px, #f1d28c 11px 14px)';
-    case 'leopard':
-      return 'radial-gradient(ellipse at 28% 32%, #24160f 0 12%, #52351e 13% 19%, transparent 20%), radial-gradient(ellipse at 72% 68%, #24160f 0 13%, #52351e 14% 20%, transparent 21%), radial-gradient(ellipse at 76% 25%, #24160f 0 10%, #52351e 11% 18%, transparent 19%), #d2a36a';
-    case 'zebra':
-      return 'repeating-linear-gradient(132deg, #171717 0 3px, #f5f0e6 3px 7px, #171717 7px 10px, #fff 10px 14px)';
     case 'snake':
       return 'radial-gradient(ellipse at 50% 50%, #c4cba9 0 22%, #57664c 24% 31%, transparent 33%) 0 0 / 10px 8px, radial-gradient(ellipse at 50% 50%, #a6b28d 0 22%, #57664c 24% 31%, transparent 33%) 5px 4px / 10px 8px, #75846a';
-    case 'cow':
-      return 'radial-gradient(ellipse at 28% 35%, #24211f 0 16%, transparent 18%), radial-gradient(ellipse at 72% 68%, #24211f 0 19%, transparent 21%), radial-gradient(ellipse at 78% 22%, #24211f 0 10%, transparent 12%), #f1ece2';
     default:
       return color.hex;
   }
@@ -47,10 +41,7 @@ export const PRODUCT_COLOR_GROUPS = [
     color('#BE8B7D', 'روز جولد', 'Rose gold'), color('#94703D', 'برونزي', 'Bronze'),
   ] },
   { title: 'نقوش رائجة', colors: [
-    color('#D49332', 'نقشة تايجر', 'Tiger print', 'tiger'),
-    color('#9B7447', 'نقشة ليوبارد', 'Leopard print', 'leopard'),
-    color('#292929', 'نقشة زيبرا', 'Zebra print', 'zebra'),
-    color('#647064', 'نقشة جلد ثعبان', 'Snake print', 'snake'),
-    color('#E8E1D5', 'نقشة بقري', 'Cow print', 'cow'),
+    color('#D49332', 'تايجر', 'Tiger', 'tiger'),
+    color('#647064', 'جلد ثعبان', 'Snake skin', 'snake'),
   ] },
 ];

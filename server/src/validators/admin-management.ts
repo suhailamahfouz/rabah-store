@@ -56,7 +56,7 @@ const productShape = {
   colorOptions: z.array(z.object({
     name: z.object({ ar: z.string().trim().min(1).max(60), en: z.string().trim().min(1).max(60) }),
     hex: z.string().regex(/^#[0-9a-fA-F]{6}$/).transform(value => value.toUpperCase()),
-    pattern: z.enum(['tiger', 'leopard', 'zebra', 'snake', 'cow']).optional(),
+    pattern: z.enum(['tiger', 'snake']).optional(),
   }).strict()).max(60).refine(colors => new Set(colors.map(c => c.hex)).size === colors.length, 'Duplicate color').default([]),
   images: z.array(z.object({
     url: assetUrl,
