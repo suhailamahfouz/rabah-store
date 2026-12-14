@@ -146,6 +146,36 @@ export const adminOrderListQuerySchema = z.object({
   path: ['dateTo'], message: 'End date must not be before start date',
 }).strip();
 
+export const adminShippingSettingsSchema = z.object({
+  enabled: z.boolean(),
+  freeShipping: z.object({
+    enabled: z.boolean(),
+    threshold: z.number().nonnegative(),
+  }),
+  zones: z.array(z.object({
+    _id: z.string().optional(),
+    name: z.object({ ar: z.string().trim().min(1).max(120), en: z.string().trim().min(1).max(120) }),
+    governorates: z.array(z.string().trim().min(2).max(120)).min(1).max(50),
+    areas: z.array(z.string().trim().min(1).max(120)).max(100).default([]),
+    price: z.number().nonnegative(),
+    estimatedDaysMin: z.number().int().min(1).max(60),
+    estimatedDaysMax: z.number().int().min(1).max(60),
+    isActive: z.boolean(),
+  }).refine((zone) => zone.estimatedDaysMax >= zone.estimatedDaysMin, {
+    message: 'Maximum delivery days must be greater than or equal to minimum days',
+    path: ['estimatedDaysMax'],
+  })).max(100)
+    .refine((zones) => zones.every((zone) => !zone.areas.length || zone.governorates.length === 1), {
+      message: 'An area-specific zone must belong to exactly one governorate',
+    })
+    .refine((zones) => {
+      const areaKeys = zones.flatMap((zone) => zone.areas.map((area) =>
+        `${zone.governorates[0].trim().toLocaleLowerCase('ar-EG')}|${area.trim().toLocaleLowerCase('ar-EG')}`,
+      ));
+      return new Set(areaKeys).size === areaKeys.length;
+    }, 'An area can belong to only one shipping zone within its governorate'),
+});
+
 export const adminSettingsSchema = z.object({
   storeName: z.string().trim().min(1).max(120),
   logoUrl: z.string().trim().max(2000).refine((value) => !value || isSafeAssetUrl(value)),
@@ -193,35 +223,7 @@ export const adminSettingsSchema = z.object({
     path: ['identifier'],
     message: 'InstaPay identifier is required when InstaPay is enabled',
   }),
-  shipping: z.object({
-    enabled: z.boolean(),
-    freeShipping: z.object({
-      enabled: z.boolean(),
-      threshold: z.number().nonnegative(),
-    }),
-    zones: z.array(z.object({
-      _id: z.string().optional(),
-      name: z.object({ ar: z.string().trim().min(1).max(120), en: z.string().trim().min(1).max(120) }),
-      governorates: z.array(z.string().trim().min(2).max(120)).min(1).max(50),
-      areas: z.array(z.string().trim().min(1).max(120)).max(100).default([]),
-      price: z.number().nonnegative(),
-      estimatedDaysMin: z.number().int().min(1).max(60),
-      estimatedDaysMax: z.number().int().min(1).max(60),
-      isActive: z.boolean(),
-    }).refine((zone) => zone.estimatedDaysMax >= zone.estimatedDaysMin, {
-      message: 'Maximum delivery days must be greater than or equal to minimum days',
-      path: ['estimatedDaysMax'],
-    })).max(100)
-      .refine((zones) => zones.every((zone) => !zone.areas.length || zone.governorates.length === 1), {
-        message: 'An area-specific zone must belong to exactly one governorate',
-      })
-      .refine((zones) => {
-        const areaKeys = zones.flatMap((zone) => zone.areas.map((area) =>
-          `${zone.governorates[0].trim().toLocaleLowerCase('ar-EG')}|${area.trim().toLocaleLowerCase('ar-EG')}`,
-        ));
-        return new Set(areaKeys).size === areaKeys.length;
-      }, 'An area can belong to only one shipping zone within its governorate'),
-  }).optional(),
+  shipping: adminShippingSettingsSchema.optional(),
 });
 
 export const shippingQuoteSchema = z.object({

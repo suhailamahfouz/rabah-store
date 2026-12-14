@@ -6,7 +6,7 @@ import { dashboard, logout, session } from '../controllers/admin.controller.js';
 import { listCustomers, readCustomer } from '../controllers/admin-customers.controller.js';
 import {
   createCategory, createProduct, deleteCategory, deleteProduct, listCategories, listOrders, listProducts,
-  readSettings, updateCategory, updateOrder, updateProduct, updateSettings, uploadProductImages, uploadSiteImages,
+  readSettings, updateCategory, updateOrder, updateProduct, updateSettings, updateShippingSettings, uploadProductImages, uploadSiteImages,
 } from '../controllers/admin-management.controller.js';
 
 export const adminRouter = Router();
@@ -36,4 +36,5 @@ adminRouter.get('/admin/customers', requireAdmin, listCustomers);
 adminRouter.get('/admin/customers/:id', requireAdmin, readCustomer);
 adminRouter.get('/admin/settings', requireAdmin, readSettings);
 adminRouter.patch('/admin/settings', requireAdmin, updateSettings);
+adminRouter.patch('/admin/settings/shipping', requireAdmin, updateShippingSettings);
 adminRouter.post('/admin/logout', requireAdmin, logout);

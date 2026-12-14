@@ -1627,7 +1627,7 @@ export class AdminDashboardPageComponent {
   saveShippingSettings(successMessage = 'تم حفظ إعدادات الشحن بنجاح.'): void {
     if (!this.settingsDraft) return;
     this.isSaving.set(true);
-    this.adminApi.saveSettings(this.settingsDraft).subscribe({
+    this.adminApi.saveShippingSettings(this.settingsDraft.shipping).subscribe({
       next: ({ data }) => { this.settings.set(this.withShippingDefaults(data)); this.settingsDraft = this.cloneSettings(this.settings()); this.successMessage.set(successMessage); this.isSaving.set(false); this.storefront.loadStoreSettings(); },
       error: () => { this.errorMessage.set('تعذر حفظ إعدادات الشحن.'); this.isSaving.set(false); },
     });

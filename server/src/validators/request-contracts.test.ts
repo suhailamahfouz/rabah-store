@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { catalogQuerySchema } from './catalog.js';
-import { adminOrderListQuerySchema, adminProductCreateSchema, adminProductListQuerySchema } from './admin-management.js';
+import { adminOrderListQuerySchema, adminProductCreateSchema, adminProductListQuerySchema, adminShippingSettingsSchema } from './admin-management.js';
 import { createOrderSchema, orderTrackingSchema } from './order.js';
 
 const product = {
@@ -30,4 +30,25 @@ test('order contracts reject untrusted prices and accept only a tracking capabil
   assert.equal('phone' in orderTrackingSchema.parse({ orderNumber: 'RBAH-2026-00001', phone: '01000000000' }), false);
   assert.equal(orderTrackingSchema.safeParse({ orderNumber: 'RBAH-2026-00001', accessCode: 'a'.repeat(64) }).success, true);
   assert.equal(createOrderSchema.safeParse({ ...result, items: [{ productSlug: 'test-product', quantity: 101 }] }).success, false);
+});
+
+test('shipping settings can be validated independently from unrelated store settings', () => {
+  const shipping = {
+    enabled: true,
+    freeShipping: { enabled: false, threshold: 0 },
+    zones: [{
+      name: { ar: 'القاهرة', en: 'Cairo' },
+      governorates: ['القاهرة'],
+      areas: [],
+      price: 30,
+      estimatedDaysMin: 2,
+      estimatedDaysMax: 5,
+      isActive: true,
+    }],
+  };
+  assert.equal(adminShippingSettingsSchema.safeParse(shipping).success, true);
+  assert.equal(adminShippingSettingsSchema.safeParse({
+    ...shipping,
+    zones: [{ ...shipping.zones[0], estimatedDaysMin: 6 }],
+  }).success, false);
 });

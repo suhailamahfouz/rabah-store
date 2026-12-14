@@ -21,6 +21,7 @@ import {
   adminProductListQuerySchema,
   adminProductCreateSchema,
   adminProductUpdateSchema,
+  adminShippingSettingsSchema,
   adminSettingsSchema,
 } from '../validators/admin-management.js';
 
@@ -297,6 +298,15 @@ export async function updateSettings(req: Request, res: Response): Promise<void>
   await removeCloudinaryImages(previousImages
     .filter((image, index) => image.url !== nextImageUrls[index])
     .map((image) => image.publicId));
+  invalidatePublicCatalogCache();
+  res.json({ success: true, data: settings });
+}
+
+export async function updateShippingSettings(req: Request, res: Response): Promise<void> {
+  const shipping = adminShippingSettingsSchema.parse(req.body);
+  const settings = await getSettings();
+  settings.set('shipping', shipping);
+  await settings.save();
   invalidatePublicCatalogCache();
   res.json({ success: true, data: settings });
 }

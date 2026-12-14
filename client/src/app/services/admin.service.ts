@@ -363,6 +363,13 @@ export class AdminService {
     });
   }
 
+  saveShippingSettings(shipping: AdminShippingSettings): Observable<{ success: true; data: AdminSettings }> {
+    return this.http.patch<{ success: true; data: AdminSettings }>('/api/admin/settings/shipping', shipping, {
+      headers: this.headers,
+      withCredentials: true,
+    });
+  }
+
   shippingSettings(): Observable<{ success: true; data: AdminSettings }> {
     return this.settings();
   }
