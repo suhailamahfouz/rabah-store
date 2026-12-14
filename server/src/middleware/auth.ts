@@ -69,6 +69,33 @@ export function optionalCustomer(req: CustomerRequest, _res: Response, next: Nex
   next();
 }
 
+/**
+ * Like optionalCustomer, but only attaches a session after the customer record
+ * still exists. Use this for a public route where the session itself grants
+ * access to a customer-owned resource.
+ */
+export async function optionalAuthenticatedCustomer(req: CustomerRequest, _res: Response, next: NextFunction): Promise<void> {
+  const customerId = customerIdFromCookie(req);
+  if (!customerId) return next();
+
+  try {
+    const customer = await Customer.findById(customerId);
+    if (customer) {
+      req.customerId = customer.id;
+      req.customer = {
+        id: customer.id,
+        name: customer.name,
+        email: customer.email ?? undefined,
+        phone: customer.phone ?? undefined,
+        role: 'customer',
+      };
+    }
+    next();
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function requireAdmin(req: AuthedRequest, _res: Response, next: NextFunction) {
   const token = req.cookies?.[COOKIE_NAME];
   if (!token) return next(AppError.unauthorized());

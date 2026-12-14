@@ -93,7 +93,6 @@ export interface TrackedOrder {
 
 export interface TrackOrderRequest {
   orderNumber: string;
-  phone?: string;
   accessCode?: string;
 }
 

@@ -20,13 +20,14 @@ test('catalog and admin product contracts accept normalized requests and reject 
   assert.equal(adminOrderListQuerySchema.safeParse({ dateFrom: '2026-05-02', dateTo: '2026-05-01' }).success, false);
 });
 
-test('order contracts reject untrusted prices and require a tracking proof', () => {
+test('order contracts reject untrusted prices and accept only a tracking capability field', () => {
   const result = createOrderSchema.parse({
     idempotencyKey: 'checkout-key', customer: { fullName: 'Customer', phone: '01000000000', governorate: 'Cairo', city: 'Cairo', address: '12 Nile Street' },
     items: [{ productSlug: 'test-product', quantity: 1 }], paymentMethod: 'cod', currency: 'USD', shippingFee: 1,
   });
   assert.equal(result.shippingFee, 1);
-  assert.equal(orderTrackingSchema.safeParse({ orderNumber: 'RBAH-2026-00001' }).success, false);
+  assert.equal(orderTrackingSchema.safeParse({ orderNumber: 'RBAH-2026-00001' }).success, true);
+  assert.equal('phone' in orderTrackingSchema.parse({ orderNumber: 'RBAH-2026-00001', phone: '01000000000' }), false);
   assert.equal(orderTrackingSchema.safeParse({ orderNumber: 'RBAH-2026-00001', accessCode: 'a'.repeat(64) }).success, true);
   assert.equal(createOrderSchema.safeParse({ ...result, items: [{ productSlug: 'test-product', quantity: 101 }] }).success, false);
 });

@@ -3,7 +3,8 @@ import test from 'node:test';
 import type { NextFunction, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
-import { CUSTOMER_COOKIE_NAME, CustomerRequest, optionalCustomer } from './auth.js';
+import { CUSTOMER_COOKIE_NAME, CustomerRequest, optionalAuthenticatedCustomer, optionalCustomer } from './auth.js';
+import { Customer } from '../models/Customer.js';
 
 async function applyOptionalCustomer(token?: string): Promise<CustomerRequest> {
   const req = {
@@ -46,4 +47,28 @@ test('optionalCustomer rejects tokens signed with another JWT algorithm', async 
   });
   const req = await applyOptionalCustomer(token);
   assert.equal(req.customerId, undefined);
+});
+
+test('optionalAuthenticatedCustomer only attaches a session for an existing customer', async () => {
+  const originalFindById = Customer.findById;
+  const token = jwt.sign({ sub: 'customer-123', role: 'customer' }, env.JWT_SECRET, {
+    algorithm: 'HS256', issuer: 'rabah-api', audience: 'rabah-customer',
+  });
+  const apply = async () => {
+    const req = { cookies: { [CUSTOMER_COOKIE_NAME]: token } } as unknown as CustomerRequest;
+    await new Promise<void>((resolve, reject) => {
+      optionalAuthenticatedCustomer(req, {} as Response, (error?: unknown) => error ? reject(error) : resolve());
+    });
+    return req;
+  };
+
+  try {
+    (Customer as any).findById = async () => ({ id: 'customer-123', name: 'Verified Customer' });
+    assert.equal((await apply()).customerId, 'customer-123');
+
+    (Customer as any).findById = async () => null;
+    assert.equal((await apply()).customerId, undefined);
+  } finally {
+    (Customer as any).findById = originalFindById;
+  }
 });

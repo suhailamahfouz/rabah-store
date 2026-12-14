@@ -370,18 +370,18 @@ function toTrackingOrder(order: any): TrackingOrder {
 
 /**
  * Verifies an order before mapping it to the deliberately small public view.
- * Do not replace this with a find-by-phone query: that would create an order
- * enumeration side channel and risks accidentally serialising the customer.
+ * A high-entropy order capability works for guests; otherwise the caller must
+ * have a verified customer session whose id matches the order exactly.
  */
-export async function getOrderForTracking(input: OrderTrackingInput): Promise<TrackingOrder | null> {
+export async function getOrderForTracking(input: OrderTrackingInput, customerId?: string): Promise<TrackingOrder | null> {
   const order = await Order.findOne({ orderNumber: input.orderNumber })
-    .select('+accessToken +accessTokenHash orderNumber customer.phone orderStatus paymentStatus deliveryEstimate trackingEvents createdAt updatedAt')
+    .select('+accessToken +accessTokenHash orderNumber customerId orderStatus paymentStatus deliveryEstimate trackingEvents createdAt updatedAt')
     .lean();
   if (!order) return null;
 
   const verifiedByCode = Boolean(input.accessCode && matchesOrderAccessToken(order, input.accessCode));
-  const verifiedByPhone = Boolean(input.phone && order.customer?.phone && secureEquals(normalizePhone(String(order.customer.phone)), normalizePhone(input.phone)));
-  if (!verifiedByCode && !verifiedByPhone) return null;
+  const verifiedByCustomer = Boolean(customerId && order.customerId && secureEquals(String(order.customerId), customerId));
+  if (!verifiedByCode && !verifiedByCustomer) return null;
 
   return toTrackingOrder(order);
 }

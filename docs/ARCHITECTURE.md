@@ -17,7 +17,7 @@ The deployed storefront URL, Render rewrites, Vercel primary API, Render fallbac
 ## Responsibilities and controls
 
 - **Client:** Angular SPA using relative `/api` requests. Admin routes are lazy-loaded. Admin state reflects API loading, empty, failure/offline, and retry conditions; demo localStorage persistence and fabricated admin data have been removed.
-- **API:** Express 5, TypeScript, Mongoose, Zod, JWT cookies, Helmet, explicit CORS origins, CSRF guard, NoSQL sanitization, and route-level/process-local rate limits.
+- **API:** Express 5, TypeScript, Mongoose, Zod, JWT cookies, Helmet, explicit CORS origins, CSRF guard, NoSQL sanitization, and MongoDB-backed route-level rate limits shared across API instances. Tracking requires an order capability or a verified customer session that owns the order; phone numbers are not ownership proof.
 - **Gateway:** Cloudflare Worker selects the primary or fallback backend, routes upload requests to Render before sending their body, preserves multiple `Set-Cookie` headers, and uses a Durable Object circuit breaker. It does not replay non-idempotent methods. Render receives a separate 30-second default timeout for cold starts; primary remains 10 seconds. Request IDs are generated at the gateway and forwarded to the API.
 - **Health:** `/api/live` reports process liveness independently of database connectivity. `/api/ready` reports the current Mongoose connection state. Gateway recovery probes `/api/health`, which triggers/validates database connection through the API middleware.
 - **Media:** Product media must pass format signature, extension, MIME, and size checks, then uses Cloudinary in production. Payment proof handling remains separate and protected.
@@ -26,7 +26,7 @@ The deployed storefront URL, Render rewrites, Vercel primary API, Render fallbac
 
 ## Known gaps and operational constraints
 
-1. `express-rate-limit` is in-memory per server process. It is not coordinated across Vercel/Render instances. Gateway-only limits do not protect direct backend URLs. A distributed limiter and a backend-origin trust/access-control design require an approved infrastructure change; the current Durable Object is a circuit breaker, not a rate limiter.
+1. The MongoDB-backed limiter is enforced inside each backend, so direct requests consume the same shared action counters. The backend URLs themselves are not origin-restricted, and the Durable Object is still a circuit breaker rather than an access-control boundary. Any backend-origin restriction, private connectivity, or proxy-only routing needs separate approval and platform configuration.
 2. No Atlas access-list state was inspected or modified. Restrict connectivity to current supported backend egress ranges or use an approved private connectivity option. Do not use a public `0.0.0.0/0` rule.
 3. Store policy text is a bilingual draft and includes explicit placeholders; owner and legal approval are required before treating it as binding or complete.
 4. No verified encrypted backup/restore test against an isolated database was available in this local code review. See [OPERATIONS.md](OPERATIONS.md) for the required procedure.

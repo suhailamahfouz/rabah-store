@@ -67,10 +67,13 @@ export async function confirm(req: Request, res: Response, next: NextFunction) {
 }
 
 /** Public but ownership-verified order tracking. The failure is intentionally generic. */
-export async function track(req: Request, res: Response, next: NextFunction) {
+export async function track(req: CustomerRequest, res: Response, next: NextFunction) {
   try {
     const input = orderTrackingSchema.parse(req.body);
-    const order = await getOrderForTracking(input);
+    // Keep failed ownership and unknown-order responses indistinguishable.
+    // A phone field is deliberately ignored by the schema and cannot qualify.
+    if (!input.accessCode && !req.customerId) return next(AppError.notFound('Order not found or verification failed'));
+    const order = await getOrderForTracking(input, req.customerId);
     if (!order) return next(AppError.notFound('Order not found or verification failed'));
     res.json({ success: true, data: order });
   } catch (err) {

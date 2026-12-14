@@ -41,4 +41,21 @@ describe('Admin color palette', () => {
     component.editProduct({ ...savedProduct, colorOptions: [white] });
     expect(component.selectedColorHexes()).toEqual([white.hex]);
   });
+
+  it('saves patterned colors as selectable product color options', () => {
+    const component = TestBed.createComponent(AdminDashboardPageComponent).componentInstance;
+    const tiger = PRODUCT_COLOR_GROUPS.find(group => group.title === 'نقوش رائجة')!.colors[0];
+    component.products.set([product]);
+    component.editProduct(product);
+    component.toggleProductColor(tiger);
+    let submitted: AdminProductPayload | undefined;
+    adminApi.saveProduct = (payload, id) => {
+      submitted = payload;
+      return of({ success: true, data: { ...payload, _id: id ?? product._id } });
+    };
+
+    component.saveProduct();
+
+    expect(submitted?.colorOptions).toContainEqual(tiger);
+  });
 });

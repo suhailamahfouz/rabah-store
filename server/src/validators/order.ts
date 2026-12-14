@@ -42,18 +42,13 @@ export const orderListQuerySchema = z.object({
 export type OrderListQuery = z.infer<typeof orderListQuerySchema>;
 
 /**
- * Public tracking is intentionally limited to an order number plus one proof
- * of ownership. The controller returns the same generic response for an
- * unknown order and a failed verification, preventing order enumeration.
+ * Public tracking accepts the order capability when present. A verified
+ * customer session is evaluated separately by the controller/service, so a
+ * phone number is never treated as proof of order ownership.
  */
 export const orderTrackingSchema = z.object({
   orderNumber: z.string().trim().toUpperCase().regex(/^[A-Z0-9-]{6,80}$/, 'Invalid order number'),
-  phone: z.string().trim().min(5).max(30).optional(),
   accessCode: z.string().trim().regex(/^[a-f\d]{64}$/i, 'Invalid access code').optional(),
-}).superRefine((value, ctx) => {
-  if (!value.phone && !value.accessCode) {
-    ctx.addIssue({ code: 'custom', message: 'Phone number or access code is required', path: ['phone'] });
-  }
 });
 
 export type OrderTrackingInput = z.infer<typeof orderTrackingSchema>;

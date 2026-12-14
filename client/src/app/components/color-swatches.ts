@@ -1,12 +1,12 @@
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { ProductColor } from '../data/product-colors';
+import { ProductColor, productColorBackground } from '../data/product-colors';
 
 @Component({
   selector: 'app-color-swatches', imports: [CommonModule],
   template: `<div class="swatches" role="group" [attr.aria-label]="lang === 'ar' ? 'اختيار الألوان' : 'Choose colours'" [attr.dir]="lang === 'ar' ? 'rtl' : 'ltr'">
     <button *ngFor="let color of colors" type="button" class="swatch" [class.selected]="selected.includes(color.hex)" [attr.aria-pressed]="selected.includes(color.hex)" [attr.aria-label]="color.name[lang]" [title]="color.name[lang]" (click)="choose.emit(color)">
-      <span class="disc" [style.background-color]="color.hex"><svg *ngIf="selected.includes(color.hex)" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10" /></svg></span>
+      <span class="disc" [style.background]="swatchBackground(color)"><svg *ngIf="selected.includes(color.hex)" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10" /></svg></span>
       <span *ngIf="showNames" class="name">{{ color.name[lang] }}</span>
     </button>
   </div>`,
@@ -27,4 +27,8 @@ export class ColorSwatchesComponent {
   @Input() lang: 'ar' | 'en' = 'ar';
   @Input() showNames = false;
   @Output() choose = new EventEmitter<ProductColor>();
+
+  swatchBackground(color: ProductColor): string {
+    return productColorBackground(color);
+  }
 }

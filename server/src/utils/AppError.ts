@@ -12,4 +12,5 @@ export class AppError extends Error {
   static forbidden(msg = 'Forbidden') { return new AppError(403, msg, 'FORBIDDEN'); }
   static notFound(msg = 'Not found') { return new AppError(404, msg, 'NOT_FOUND'); }
   static conflict(msg: string, details?: unknown) { return new AppError(409, msg, 'CONFLICT', details); }
+  static unavailable(msg = 'Service temporarily unavailable') { return new AppError(503, msg, 'SERVICE_UNAVAILABLE'); }
 }

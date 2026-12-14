@@ -29,7 +29,7 @@ const productProjection = {
 } as const;
 
 export interface ProductView {
-  colorOptions: Array<{ hex: string; name: { ar: string; en: string } }>;
+  colorOptions: Array<{ hex: string; name: { ar: string; en: string }; pattern?: 'tiger' | 'leopard' | 'zebra' | 'snake' | 'cow' }>;
   id: string;
   sku: string;
   slug: string;
@@ -81,7 +81,11 @@ export function toProductView(doc: any): ProductView {
     : [];
   return {
     id: String(doc?._id ?? ''),
-    colorOptions: (doc?.colorOptions ?? []).map((color: any) => ({ hex: String(color.hex).toUpperCase(), name: { ar: String(color.name.ar), en: String(color.name.en) } })),
+    colorOptions: (doc?.colorOptions ?? []).map((color: any) => ({
+      hex: String(color.hex).toUpperCase(),
+      name: { ar: String(color.name.ar), en: String(color.name.en) },
+      ...(color.pattern ? { pattern: color.pattern } : {}),
+    })),
     sku: String(doc?.sku ?? ''),
     slug: String(doc?.slug ?? ''),
     name: (doc?.name as { ar: string; en: string }) ?? { ar: '', en: '' },

@@ -176,6 +176,10 @@ import { StoreService } from '../services/store.service';
           <span>{{ lang() === 'ar' ? 'رقم الطلب' : 'ORDER NUMBER — رقم الطلب' }}</span>
           <strong dir="ltr">{{ order()?.orderNumber }}</strong>
         </div>
+        <div class="tracking-access-code" *ngIf="trackingAccessCode()">
+          <span>{{ lang() === 'ar' ? 'رمز الوصول للتتبّع — احتفظي به في مكان آمن' : 'Tracking access code — keep it somewhere safe' }}</span>
+          <code dir="ltr">{{ trackingAccessCode() }}</code>
+        </div>
       </section>
     </ng-template>
   `,
@@ -205,6 +209,20 @@ import { StoreService } from '../services/store.service';
         border-radius: 1.5rem;
         padding: 1.5rem;
       }
+
+      .tracking-access-code {
+        display: grid;
+        gap: 0.5rem;
+        margin-top: 1rem;
+        padding: 0.9rem 1rem;
+        border: 1px solid rgba(184, 154, 99, 0.45);
+        border-radius: 0.9rem;
+        background: #faf7f1;
+        color: #3d3835;
+      }
+
+      .tracking-access-code span { font-size: 0.82rem; font-weight: 700; }
+      .tracking-access-code code { overflow-wrap: anywhere; color: var(--brand-burgundy); font-size: 0.78rem; }
 
       h1,
       h2 {
@@ -479,6 +497,10 @@ export class CheckoutPageComponent {
   readonly proofPreviewUrl = signal<string | null>(null);
   readonly proofFileName = signal('');
   readonly proofError = signal('');
+  // This is the guest tracking capability. It remains in memory for the
+  // confirmation screen; customers are explicitly asked to save it instead of
+  // persisting it in a URL or long-lived browser storage.
+  readonly trackingAccessCode = signal('');
   // Authorizes the payment-proof upload. It is kept in component memory and,
   // only for InstaPay orders still waiting for a proof, in this tab's
   // sessionStorage so a refresh does not lose the upload step. It is never put
@@ -556,6 +578,7 @@ export class CheckoutPageComponent {
           const { accessToken, ...order } = data;
           this.order.set(order);
           this.proofAccessToken.set(accessToken ?? '');
+          this.trackingAccessCode.set(accessToken ?? '');
           if (this.selectedPaymentMethod() === 'instapay' && accessToken) this.savePendingProof(order, accessToken);
           this.store.clearCart();
           this.isSubmitting.set(false);

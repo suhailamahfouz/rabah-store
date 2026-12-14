@@ -68,7 +68,7 @@ The API now has separate `/api/live` and `/api/ready` checks, correlation IDs, s
 
 **Known production blockers (not silently solved):**
 
-- API rate limits still use process-local memory. They are not shared across instances, and direct access to either backend can bypass protections applied only at the gateway. A distributed limiter and approved backend-origin restriction require infrastructure design and deployment changes.
+- Rate limits use the existing shared MongoDB deployment, with one atomic fixed-window counter per action/client/window. Vercel and Render must keep the same `MONGODB_URI` and `JWT_SECRET`; the database role must be allowed to create/maintain the TTL index on `ratelimitcounters`. This adds MongoDB write load but no new service or environment variable. Direct backend requests receive the same application-level limits, but the backend URLs are not origin-restricted; an approved platform/proxy restriction remains a separate infrastructure decision.
 - Atlas network access must be reviewed and restricted to supported backend egress or a private connectivity option. Do not use `0.0.0.0/0`.
 - Policy pages are drafts with owner/legal approval placeholders, not approved store terms.
 - The database migration is dry-run by default and was not run. No production records, indexes, or settings were changed.

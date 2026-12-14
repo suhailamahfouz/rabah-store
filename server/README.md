@@ -53,7 +53,8 @@ Normal server startup no longer runs stock conversion. The color-inventory migra
 - `/api/health` remains the gateway's database-dependent health probe.
 - API responses are marked no-store. Payment proof images are served only through the protected admin route and are not exposed through public static media.
 - Product image uploads are checked against file signatures and declared MIME type before Cloudinary storage. Production requires valid Cloudinary configuration; local-disk product media is not an allowed production fallback.
-- Rate limiting remains process-local (`express-rate-limit`) and must not be described as distributed protection.
+- Rate limiting uses MongoDB atomic fixed-window counters shared by all API instances. The stored client key is an HMAC digest, not a plaintext IP. A MongoDB TTL index on `ratelimitcounters.expiresAt` cleans expired windows; correct limiting does not depend on the TTL monitor's timing. Both backends must use the same `MONGODB_URI` and `JWT_SECRET`, and the database role must be allowed to create that index. Store failures return a generic 503 rather than allowing an uncounted request.
+- Limits are: login/register 10 failed attempts per 15 minutes; order tracking 12 per 15 minutes; checkout 20 per hour; payment-proof uploads 15 per hour. The general API limit remains 600 per 15 minutes and shipping quotes remain 120 per hour.
 
 ## Further operations
 

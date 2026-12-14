@@ -167,9 +167,41 @@ import { AuthService } from '../services/auth.service';
               (click)="closeMenu()"
               >{{ store.lang() === 'ar' ? 'الرئيسية' : 'Home' }}<span>01</span></a
             >
-            <a routerLink="/catalog" routerLinkActive="active" (click)="closeMenu()"
-              >{{ store.lang() === 'ar' ? 'التصنيفات' : 'Categories' }}<span>02</span></a
-            >
+            <section class="drawer-category">
+              <button
+                type="button"
+                class="drawer-category-toggle"
+                [class.expanded]="categoryMenuOpen"
+                [attr.aria-expanded]="categoryMenuOpen"
+                aria-controls="drawer-categories"
+                [attr.aria-label]="
+                  store.lang() === 'ar'
+                    ? (categoryMenuOpen ? 'إغلاق الأقسام' : 'فتح الأقسام')
+                    : (categoryMenuOpen ? 'Close categories' : 'Open categories')
+                "
+                (click)="toggleCategoryMenu()"
+              >
+                <span>{{ store.lang() === 'ar' ? 'التصنيفات' : 'Categories' }}</span>
+                <span class="drawer-category-toggle-end">
+                  <span>02</span>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m6 9 6 6 6-6"></path>
+                  </svg>
+                </span>
+              </button>
+              <div id="drawer-categories" class="drawer-category-menu" *ngIf="categoryMenuOpen">
+                <a routerLink="/catalog" (click)="closeMenu()">
+                  {{ store.lang() === 'ar' ? 'كل الأقسام' : 'All categories' }}
+                </a>
+                <a
+                  *ngFor="let category of store.categories()"
+                  [routerLink]="['/catalog', category.slug]"
+                  (click)="closeMenu()"
+                >
+                  {{ category.label[store.lang()] }}
+                </a>
+              </div>
+            </section>
             <ng-container *ngIf="auth.user() as user; else mobileGuestLinks">
               <a routerLink="/account/orders" routerLinkActive="active" (click)="closeMenu()"
                 >{{ store.lang() === 'ar' ? 'طلباتي' : 'My orders' }}<span>03</span></a
@@ -570,6 +602,72 @@ import { AuthService } from '../services/auth.service';
         letter-spacing: 0.1em;
       }
 
+      .drawer-category {
+        border-bottom: 1px solid rgba(var(--brand-burgundy-rgb), 0.12);
+      }
+
+      .drawer-category-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        min-height: 3.75rem;
+        gap: 1rem;
+        padding: 0.65rem 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font-family: Georgia, 'Times New Roman', serif;
+        font-size: 1.25rem;
+        text-align: start;
+        cursor: pointer;
+      }
+
+      .drawer-category-toggle-end {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.7rem;
+        color: #9d9186;
+        font-family: 'Segoe UI', Tahoma, sans-serif;
+        font-size: 0.65rem;
+        letter-spacing: 0.1em;
+      }
+
+      .drawer-category-toggle svg {
+        width: 1.1rem;
+        height: 1.1rem;
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 1.8;
+        transition: transform 180ms ease;
+      }
+
+      .drawer-category-toggle.expanded svg {
+        transform: rotate(180deg);
+      }
+
+      .drawer-category-menu {
+        display: grid;
+        gap: 0.1rem;
+        padding: 0.2rem 0 0.8rem;
+      }
+
+      .drawer-category-menu a {
+        padding: 0.55rem 1.5rem;
+        border: 0;
+        color: #806b56;
+        font-family: 'Segoe UI', Tahoma, sans-serif;
+        font-size: 0.86rem;
+        line-height: 1.4;
+      }
+
+      .drawer-category-menu a:hover,
+      .drawer-category-menu a:focus-visible {
+        color: #a18355;
+      }
+
       .drawer-action {
         display: flex;
         align-items: center;
@@ -700,6 +798,7 @@ export class HeaderComponent {
   readonly cartCount = computed(() => this.store.cartCount);
   private readonly router = inject(Router);
   menuOpen = false;
+  categoryMenuOpen = false;
 
   isHome(): boolean {
     return this.router.url.split('?')[0] === '/';
@@ -715,10 +814,16 @@ export class HeaderComponent {
 
   toggleMenu(): void {
     this.menuOpen = !this.menuOpen;
+    if (!this.menuOpen) this.categoryMenuOpen = false;
   }
 
   closeMenu(): void {
     this.menuOpen = false;
+    this.categoryMenuOpen = false;
+  }
+
+  toggleCategoryMenu(): void {
+    this.categoryMenuOpen = !this.categoryMenuOpen;
   }
 
   logout(): void {

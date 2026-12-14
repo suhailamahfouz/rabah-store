@@ -49,7 +49,9 @@ Do not run the migration as part of normal startup or deployment automation. If 
 
 ## Rate limiting and direct backend access
 
-The Express limiter is per-process memory and therefore not a distributed security boundary. The Durable Object currently tracks circuit state only. Requests sent directly to the Vercel or Render API bypass gateway-only controls. Before claiming distributed rate limiting, select and validate a shared limiter (including fail-closed behavior, per-action policies, legitimate-traffic thresholds, abuse monitoring, and cost). Before relying on the gateway as the security boundary, implement and test an approved origin-authentication/restriction scheme on both backends. These are infrastructure-dependent blockers and are not silently replaced with a weak header check or paid service.
+The API limiter stores atomic fixed-window counters in the shared MongoDB database, so Vercel, Render, and direct backend requests consume the same action-specific quota. Counter keys are HMAC digests; no plaintext client IP is stored. The TTL index on `ratelimitcounters.expiresAt` should be created by the application role (or an approved deployment migration); it only cleans stale counters and is not needed for correct enforcement. If MongoDB cannot record a hit, protected requests fail closed with a generic 503 rather than bypassing the limiter.
+
+This does not restrict public reachability of Vercel or Render backend URLs, and does not make the Cloudflare Durable Object an authorization boundary. Before requiring traffic to pass through a gateway, obtain approval for a platform-supported origin restriction or authenticated reverse proxy, test it in staging, and confirm pricing on the selected platform. No such infrastructure change is made here. MongoDB is already required; the incremental cost is its additional counter-write volume and depends on the current Atlas tier and traffic.
 
 ## Release and rollback checklist
 

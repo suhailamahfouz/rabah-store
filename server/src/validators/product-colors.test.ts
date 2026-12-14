@@ -13,3 +13,12 @@ test('color edits are independent of stock and omitted colors stay omitted in PA
   assert.equal(adminProductUpdateSchema.safeParse({ colorOptions: [...input.colorOptions, ...input.colorOptions] }).success, false);
   assert.equal(orderItemSchema.safeParse({ productSlug: 'bag', quantity: 1, color: 'red; background: url(x)' }).success, false);
 });
+
+test('patterned color options preserve supported print types and reject unknown types', () => {
+  const tiger = { hex: '#d49332', name: { ar: 'نقشة تايجر', en: 'Tiger print' }, pattern: 'tiger' };
+  const parsed = adminProductUpdateSchema.parse({ colorOptions: [tiger] });
+  assert.deepEqual(parsed.colorOptions?.[0], { ...tiger, hex: '#D49332' });
+  assert.equal(adminProductUpdateSchema.safeParse({
+    colorOptions: [{ ...tiger, pattern: 'unknown' }],
+  }).success, false);
+});

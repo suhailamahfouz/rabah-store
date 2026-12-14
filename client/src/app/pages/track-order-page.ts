@@ -15,7 +15,7 @@ import { StoreService } from '../services/store.service';
         <header class="page-intro">
           <p class="eyebrow">RABAH · ORDER TRACKING</p>
           <h1>{{ lang() === 'ar' ? 'تتبّع طلبك' : 'Track your order' }}</h1>
-          <p>{{ lang() === 'ar' ? 'أدخل بيانات التحقق لعرض حالة طلبك فقط.' : 'Enter your verification details to view only your order status.' }}</p>
+          <p>{{ lang() === 'ar' ? 'أدخل رمز الوصول الخاص بالطلب، أو سجّل الدخول بالحساب الذي أنشأ الطلب.' : 'Enter your order access code, or sign in with the account that placed the order.' }}</p>
         </header>
 
         <form class="tracking-form" [formGroup]="form" (ngSubmit)="track()" novalidate>
@@ -24,26 +24,15 @@ import { StoreService } from '../services/store.service';
             <input formControlName="orderNumber" dir="ltr" autocomplete="off" autocapitalize="characters" placeholder="RBAH-2026-00001" />
           </label>
 
-          <fieldset>
-            <legend>{{ lang() === 'ar' ? 'طريقة التحقق' : 'Verification method' }}</legend>
-            <div class="verify-switch" role="radiogroup" [attr.aria-label]="lang() === 'ar' ? 'طريقة التحقق' : 'Verification method'">
-              <button type="button" [class.active]="verificationMode() === 'phone'" [attr.aria-checked]="verificationMode() === 'phone'" role="radio" (click)="setVerificationMode('phone')">
-                {{ lang() === 'ar' ? 'رقم الهاتف' : 'Phone number' }}
-              </button>
-              <button type="button" [class.active]="verificationMode() === 'accessCode'" [attr.aria-checked]="verificationMode() === 'accessCode'" role="radio" (click)="setVerificationMode('accessCode')">
-                {{ lang() === 'ar' ? 'رمز الوصول' : 'Access code' }}
-              </button>
-            </div>
-
-            <label *ngIf="verificationMode() === 'phone'">
-              <span>{{ lang() === 'ar' ? 'رقم الهاتف المستخدم عند الطلب' : 'Phone number used at checkout' }}</span>
-              <input formControlName="phone" dir="ltr" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX" />
-            </label>
-            <label *ngIf="verificationMode() === 'accessCode'">
-              <span>{{ lang() === 'ar' ? 'رمز الوصول' : 'Access code' }}</span>
-              <input formControlName="accessCode" dir="ltr" type="password" autocomplete="one-time-code" spellcheck="false" placeholder="64-character access code" />
-            </label>
-          </fieldset>
+          <label>
+            <span>{{ lang() === 'ar' ? 'رمز الوصول (اختياري عند تسجيل الدخول)' : 'Access code (optional when signed in)' }}</span>
+            <input formControlName="accessCode" dir="ltr" type="password" autocomplete="one-time-code" spellcheck="false" placeholder="64-character access code" />
+          </label>
+          <p class="access-code-help">
+            {{ lang() === 'ar'
+              ? 'هذا الرمز المكوّن من 64 خانة يظهر بعد تأكيد الطلب. احتفظ به في مكان آمن؛ رقم الهاتف لا يكفي لتتبّع الطلب.'
+              : 'This 64-character code is shown after checkout. Keep it safe; a phone number alone cannot track an order.' }}
+          </p>
 
           <p class="privacy-note">
             <span aria-hidden="true">◌</span>
@@ -119,9 +108,7 @@ import { StoreService } from '../services/store.service';
     input { box-sizing: border-box; width: 100%; min-height: 3rem; border: 1px solid #ded0c0; border-radius: .75rem; outline: none; padding: .7rem .9rem; background: #fffdf9; color: #312724; transition: border-color .15s, box-shadow .15s; }
     input:focus { border-color: #8d573c; box-shadow: 0 0 0 3px rgba(141,87,60,.13); }
     fieldset { gap: .7rem; }
-    .verify-switch { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; padding: .35rem; border-radius: .85rem; background: #f4ece3; }
-    .verify-switch button { min-height: 2.6rem; border: 0; border-radius: .6rem; background: transparent; color: #796d64; cursor: pointer; font: inherit; font-size: .82rem; font-weight: 700; }
-    .verify-switch button.active { background: #fff; color: var(--brand-burgundy); box-shadow: 0 2px 7px rgba(74,40,25,.1); }
+    .access-code-help { margin: -.35rem 0 .1rem; color: #74675d; font-size: .78rem; line-height: 1.55; }
     .privacy-note { display: flex; align-items: flex-start; gap: .45rem; margin: .1rem 0; color: #74675d; font-size: .78rem; line-height: 1.55; }
     .privacy-note span { color: #a98756; font-size: 1.1rem; line-height: .95; }
     .form-error { margin: 0; border-radius: .7rem; padding: .75rem .9rem; background: #fff4f2; color: #a32d25; font-size: .84rem; }
@@ -164,26 +151,18 @@ export class TrackOrderPageComponent {
   readonly loading = signal(false);
   readonly errorMessage = signal('');
   readonly trackedOrder = signal<TrackedOrder | null>(null);
-  readonly verificationMode = signal<'phone' | 'accessCode'>('phone');
   readonly form = this.fb.nonNullable.group({
     orderNumber: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(80)]],
-    phone: ['', [Validators.minLength(5), Validators.maxLength(30)]],
-    accessCode: ['', [Validators.maxLength(128)]],
+    accessCode: ['', [Validators.maxLength(64), Validators.pattern(/^[a-f\d]{64}$/i)]],
   });
-
-  setVerificationMode(mode: 'phone' | 'accessCode'): void {
-    this.verificationMode.set(mode);
-    this.errorMessage.set('');
-  }
 
   track(): void {
     const value = this.form.getRawValue();
-    const proof = this.verificationMode() === 'phone' ? value.phone.trim() : value.accessCode.trim();
-    if (this.form.controls.orderNumber.invalid || !proof) {
+    const accessCode = value.accessCode.trim();
+    if (this.form.controls.orderNumber.invalid || (accessCode && this.form.controls.accessCode.invalid)) {
       this.form.controls.orderNumber.markAsTouched();
-      if (this.verificationMode() === 'phone') this.form.controls.phone.markAsTouched();
-      else this.form.controls.accessCode.markAsTouched();
-      this.errorMessage.set(this.lang() === 'ar' ? 'أدخل رقم الطلب وبيانات التحقق.' : 'Enter an order number and verification detail.');
+      this.form.controls.accessCode.markAsTouched();
+      this.errorMessage.set(this.lang() === 'ar' ? 'أدخل رقم الطلب ورمز وصول صحيحًا، أو سجّل الدخول بالحساب الذي أنشأ الطلب.' : 'Enter an order number and valid access code, or sign in with the account that placed the order.');
       return;
     }
 
@@ -192,7 +171,7 @@ export class TrackOrderPageComponent {
     this.trackedOrder.set(null);
     this.orders.trackOrder({
       orderNumber: value.orderNumber.trim().toUpperCase(),
-      ...(this.verificationMode() === 'phone' ? { phone: proof } : { accessCode: proof }),
+      ...(accessCode ? { accessCode } : {}),
     }).subscribe({
       next: ({ data }) => { this.trackedOrder.set(data); this.loading.set(false); },
       error: (_error: HttpErrorResponse) => {
