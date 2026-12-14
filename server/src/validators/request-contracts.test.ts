@@ -52,3 +52,36 @@ test('shipping settings can be validated independently from unrelated store sett
     zones: [{ ...shipping.zones[0], estimatedDaysMin: 6 }],
   }).success, false);
 });
+
+test('shipping settings split legacy comma-separated area values before validating each area', () => {
+  const areas = Array.from({ length: 24 }, (_, index) => `Area ${index + 1}`).join(', ') + '، منطقة أخيرة';
+  const result = adminShippingSettingsSchema.safeParse({
+    enabled: true,
+    freeShipping: { enabled: false, threshold: 0 },
+    zones: [{
+      name: { ar: 'القاهرة', en: 'Cairo' },
+      governorates: ['القاهرة'],
+      areas: [areas],
+      price: 30,
+      estimatedDaysMin: 2,
+      estimatedDaysMax: 5,
+      isActive: true,
+    }],
+  });
+
+  assert.equal(result.success, true);
+  if (result.success) assert.equal(result.data.zones[0].areas.length, 25);
+  assert.equal(adminShippingSettingsSchema.safeParse({
+    enabled: true,
+    freeShipping: { enabled: false, threshold: 0 },
+    zones: [{
+      name: { ar: 'القاهرة', en: 'Cairo' },
+      governorates: ['القاهرة'],
+      areas: ['A'.repeat(121)],
+      price: 30,
+      estimatedDaysMin: 2,
+      estimatedDaysMax: 5,
+      isActive: true,
+    }],
+  }).success, false);
+});

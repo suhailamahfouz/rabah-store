@@ -146,6 +146,10 @@ export const adminOrderListQuerySchema = z.object({
   path: ['dateTo'], message: 'End date must not be before start date',
 }).strip();
 
+const shippingAreasSchema = z.array(z.string().trim().max(2000)).max(100).default([])
+  .transform((areas) => areas.flatMap((area) => area.split(/[,\u060C]/).map((name) => name.trim()).filter(Boolean)))
+  .pipe(z.array(z.string().min(1).max(120)).max(100));
+
 export const adminShippingSettingsSchema = z.object({
   enabled: z.boolean(),
   freeShipping: z.object({
@@ -156,7 +160,7 @@ export const adminShippingSettingsSchema = z.object({
     _id: z.string().optional(),
     name: z.object({ ar: z.string().trim().min(1).max(120), en: z.string().trim().min(1).max(120) }),
     governorates: z.array(z.string().trim().min(2).max(120)).min(1).max(50),
-    areas: z.array(z.string().trim().min(1).max(120)).max(100).default([]),
+    areas: shippingAreasSchema,
     price: z.number().nonnegative(),
     estimatedDaysMin: z.number().int().min(1).max(60),
     estimatedDaysMax: z.number().int().min(1).max(60),
