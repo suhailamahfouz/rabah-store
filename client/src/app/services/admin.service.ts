@@ -1,7 +1,7 @@
 import { ProductColor } from '../data/product-colors';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { concatMap, from, map, Observable, reduce } from 'rxjs';
 
 export interface AdminUser {
   id: string;
@@ -265,12 +265,20 @@ export class AdminService {
   }
 
   uploadProductImages(files: File[]): Observable<{ success: true; data: AdminProductImage[] }> {
-    const body = new FormData();
-    for (const file of files) body.append('images', file, file.name);
-    return this.http.post<{ success: true; data: AdminProductImage[] }>(
-      '/api/admin/product-images',
-      body,
-      { headers: this.headers, withCredentials: true },
+    // Vercel rejects bodies over 4.5 MB before they reach the API. Sending one
+    // image per request also keeps a multi-image selection below that limit.
+    return from(files).pipe(
+      concatMap((file) => {
+        const body = new FormData();
+        body.append('images', file, file.name);
+        return this.http.post<{ success: true; data: AdminProductImage[] }>(
+          '/api/admin/product-images',
+          body,
+          { headers: this.headers, withCredentials: true },
+        );
+      }),
+      reduce((images, response) => [...images, ...response.data], [] as AdminProductImage[]),
+      map((data) => ({ success: true as const, data })),
     );
   }
 

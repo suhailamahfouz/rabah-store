@@ -39,6 +39,10 @@ interface ProductImageDraft extends AdminProductImage {
   isUploading?: boolean;
 }
 
+const PRODUCT_UPLOAD_MAX_BYTES = 3 * 1024 * 1024;
+const PRODUCT_UPLOAD_MAX_DIMENSION = 2560;
+const RESIZABLE_PRODUCT_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
+
 interface CategoryDraft {
   id?: string;
   slug: string;
@@ -1139,12 +1143,23 @@ export class AdminDashboardPageComponent {
     };
   }
 
-  onProductImagesSelected(event: Event, replacementIndex?: number): void {
+  async onProductImagesSelected(event: Event, replacementIndex?: number): Promise<void> {
     const input = event.target as HTMLInputElement;
     const draft = this.productDraft;
-    const files = Array.from(input.files ?? []);
+    const selectedFiles = Array.from(input.files ?? []);
     input.value = '';
-    if (!draft || !files.length) return;
+    if (!draft || !selectedFiles.length) return;
+
+    this.imageUploadsInProgress.update((count) => count + 1);
+    this.clearFeedback();
+    let files: File[];
+    try {
+      files = await this.prepareProductUploadFiles(selectedFiles);
+    } catch (error) {
+      this.errorMessage.set(error instanceof Error ? error.message : 'تعذر تجهيز الصورة للرفع.');
+      this.imageUploadsInProgress.update((count) => Math.max(0, count - 1));
+      return;
+    }
 
     const replacement = replacementIndex == null ? undefined : draft.images[replacementIndex];
     // Accept all files — the server handles type/size validation
@@ -1161,9 +1176,6 @@ export class AdminDashboardPageComponent {
       ...placeholders,
       ...draft.images.slice(insertionIndex),
     ];
-    this.imageUploadsInProgress.update((count) => count + 1);
-    this.clearFeedback();
-
     this.adminApi.uploadProductImages(files).pipe(
       finalize(() => this.imageUploadsInProgress.update((count) => Math.max(0, count - 1))),
     ).subscribe({
@@ -1199,6 +1211,56 @@ export class AdminDashboardPageComponent {
         this.errorMessage.set(this.imageUploadError(error, 'تعذر رفع الصور. تحققي من النوع والحجم ثم حاولي مرة أخرى.'));
       },
     });
+  }
+
+  private async prepareProductUploadFiles(files: File[]): Promise<File[]> {
+    return Promise.all(files.map((file) => this.prepareProductUploadFile(file)));
+  }
+
+  private async prepareProductUploadFile(file: File): Promise<File> {
+    const mimeType = file.type.toLowerCase();
+    if (!/^image\/(jpeg|png|webp|gif|avif|heic|heif)$/.test(mimeType)) {
+      throw new Error('صيغة الصورة غير مدعومة. استخدمي JPG أو PNG أو WEBP أو GIF أو AVIF أو HEIC/HEIF.');
+    }
+    if (file.size <= PRODUCT_UPLOAD_MAX_BYTES) return file;
+    if (!RESIZABLE_PRODUCT_IMAGE_TYPES.has(mimeType) || typeof createImageBitmap !== 'function') {
+      throw new Error('هذه الصورة كبيرة جدًا. اختاري نسخة أصغر من 3 ميجابايت أو حوّليها إلى JPG أو WEBP.');
+    }
+
+    let bitmap: ImageBitmap;
+    try {
+      bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    } catch {
+      throw new Error('تعذر تصغير الصورة على هذا الجهاز. اختاري نسخة JPG أو WEBP أصغر من 3 ميجابايت.');
+    }
+
+    try {
+      const scale = Math.min(1, PRODUCT_UPLOAD_MAX_DIMENSION / Math.max(bitmap.width, bitmap.height));
+      const width = Math.max(1, Math.round(bitmap.width * scale));
+      const height = Math.max(1, Math.round(bitmap.height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('تعذر تجهيز الصورة للرفع.');
+      context.drawImage(bitmap, 0, 0, width, height);
+
+      for (const quality of [0.88, 0.78, 0.68, 0.58]) {
+        const blob = await this.canvasToBlob(canvas, 'image/webp', quality);
+        if (blob?.type === 'image/webp' && blob.size <= PRODUCT_UPLOAD_MAX_BYTES) {
+          return new File([blob], `${file.name.replace(/\.[^.]+$/, '') || 'product-image'}.webp`, {
+            type: 'image/webp', lastModified: file.lastModified,
+          });
+        }
+      }
+      throw new Error('تعذر تصغير الصورة إلى الحجم المسموح. اختاري صورة أصغر من 3 ميجابايت.');
+    } finally {
+      bitmap.close();
+    }
+  }
+
+  private canvasToBlob(canvas: HTMLCanvasElement, type: string, quality: number): Promise<Blob | null> {
+    return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
   }
 
   setPrimaryImage(index: number): void {
