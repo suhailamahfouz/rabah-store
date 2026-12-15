@@ -227,8 +227,8 @@ import { Lang, Product } from '../models/store';
 
       .colour-swatch {
         display: block;
-        width: 2.35rem;
-        height: 2.35rem;
+        width: 2.15rem;
+        height: 2.15rem;
         border: 2px solid #f8f4ee;
         border-radius: 50%;
         box-shadow: 0 0 0 1px #cfc2b6;
@@ -347,7 +347,7 @@ import { Lang, Product } from '../models/store';
         .product-description { display: none; }
         .price-row { width: auto; }
         .quick-actions { gap: 0.5rem; margin-top: 0.18rem; }
-        .colour-swatch { width: 2.2rem; height: 2.2rem; }
+        .colour-swatch { width: 2rem; height: 2rem; }
         .add-button { min-height: 2.65rem; font-size: 0.75rem; }
       }
 
