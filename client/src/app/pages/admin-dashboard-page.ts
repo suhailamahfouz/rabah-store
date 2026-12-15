@@ -373,7 +373,7 @@ const EMPTY_SETTINGS: AdminSettings = {
                       <div class="image-manager-heading">
                         <div>
                           <strong>صور المنتج</strong>
-                          <small>أول صورة هي الرئيسية. ارفعي بديلًا أولًا ثم احفظي التعديل لحذف القديمة بأمان.</small>
+                          <small>أول صورة هي الرئيسية. مع الألوان: أول لون يبدّل إلى أول صورة، والثاني إلى الثانية. رتّبي الصور بالأسهم ثم احفظي التعديل.</small>
                         </div>
                         <button type="button" class="secondary" (click)="productImageInput.click()" [disabled]="imageUploadsInProgress() > 0">
                           رفع صور
