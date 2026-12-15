@@ -477,7 +477,7 @@
   }
 
   .shop-hero.category-hero {
-    min-height: 2.5rem;
+    display: none;
   }
 
   .category-hero .hero-copy {
@@ -569,13 +569,48 @@
   }
 
   .category-page .section-heading {
-    align-items: flex-start;
-    flex-direction: column;
+    align-items: flex-end;
+    flex-direction: row;
+    margin-bottom: 1.35rem;
+    padding: 1.1rem 1.15rem;
+    border: 1px solid rgba(100, 27, 46, 0.12);
+    border-radius: 0.9rem;
+    background: #fffdf9;
+    box-shadow: 0 8px 22px rgba(41, 34, 31, 0.04);
+  }
+
+  .category-page .section-heading > div {
+    min-width: 0;
+  }
+
+  .category-page .section-heading .eyebrow {
+    margin-bottom: 0.35rem;
+    color: #96794f;
+    font-size: 0.6rem;
+    letter-spacing: 0.14em;
   }
 
   .category-page .section-heading h2 {
     margin: 0;
-    font: 500 1.45rem/1.2 sans-serif;
+    color: var(--burgundy);
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: clamp(1.85rem, 8vw, 2.35rem);
+    font-weight: 400;
+    letter-spacing: -0.035em;
+    line-height: 1.08;
+  }
+
+  .category-page .result-count {
+    flex: 0 0 auto;
+    margin-bottom: 0.15rem;
+    padding: 0.42rem 0.58rem;
+    border: 1px solid #eadbcf;
+    border-radius: 999px;
+    background: #faf6f0;
+    color: #806344;
+    font-size: 0.7rem;
+    font-weight: 700;
+    white-space: nowrap;
   }
 
   .filters {

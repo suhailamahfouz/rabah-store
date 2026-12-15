@@ -63,14 +63,14 @@
     <section class="catalog-content" aria-labelledby="catalog-heading">
       <div class="section-heading">
         <div>
-          <p class="eyebrow" *ngIf="!activeCategory()">{{ lang() === 'ar' ? 'اكتشفي مجموعتنا' : 'FIND YOUR FAVOURITE' }}</p>
+          <p class="eyebrow">{{ activeCategory() ? (lang() === 'ar' ? 'اختيارات هذه الفئة' : 'CURATED CATEGORY') : (lang() === 'ar' ? 'اكتشفي مجموعتنا' : 'FIND YOUR FAVOURITE') }}</p>
           <h2 id="catalog-heading">
             {{ activeCategory()?.label?.[lang()] || (lang() === 'ar' ? 'القطع المختارة' : 'The considered edit') }}
           </h2>
         </div>
         <p class="result-count">
           {{ filteredProducts().length }}
-          {{ lang() === 'ar' ? 'منتجات' : 'pieces' }}
+          {{ lang() === 'ar' ? 'منتج' : (filteredProducts().length === 1 ? 'piece' : 'pieces') }}
         </p>
       </div>
 
