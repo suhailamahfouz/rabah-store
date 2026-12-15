@@ -260,16 +260,21 @@ const EMPTY_SETTINGS: AdminSettings = {
             </section>
 
             <section class="content-section" *ngSwitchCase="'orders'">
-              <section class="panel">
-                <div class="section-heading">
+              <section class="panel orders-panel">
+                <div class="section-heading orders-heading">
                   <div><p class="eyebrow">طلبات زباينك</p><h2>الأوردرات</h2></div>
-                  <span class="hint">{{ formatNumber(orders().length) }} أوردر</span>
+                  <span class="orders-count">{{ formatNumber(orders().length) }} أوردر</span>
                 </div>
-                <div class="order-filters">
-                  <input placeholder="بحث برقم الطلب أو اسم العميل أو الهاتف" [(ngModel)]="orderSearch" (ngModelChange)="loadOrders()">
-                  <select [(ngModel)]="orderStatusFilter" (ngModelChange)="loadOrders()"><option value="">كل الحالات</option><option *ngFor="let status of orderStatuses" [value]="status">{{ statusLabel(status) }}</option></select>
-                  <select [(ngModel)]="orderPaymentMethodFilter" (ngModelChange)="loadOrders()"><option value="">كل طرق الدفع</option><option value="cod">الدفع عند الاستلام</option><option value="instapay">InstaPay</option></select>
-                  <input type="date" [(ngModel)]="orderDateFrom" (ngModelChange)="loadOrders()"><input type="date" [(ngModel)]="orderDateTo" (ngModelChange)="loadOrders()">
+                <div class="order-filters" role="search" aria-label="تصفية الأوردرات">
+                  <label class="order-search">
+                    <span class="visually-hidden">بحث في الأوردرات</span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="m16 16 4 4"></path></svg>
+                    <input type="search" autocomplete="off" aria-label="بحث برقم الطلب أو اسم العميل أو الهاتف" placeholder="بحث برقم الطلب أو اسم العميل أو الهاتف" [(ngModel)]="orderSearch" (ngModelChange)="loadOrders()">
+                  </label>
+                  <label class="order-filter-field"><span>حالة الطلب</span><select aria-label="حالة الطلب" [(ngModel)]="orderStatusFilter" (ngModelChange)="loadOrders()"><option value="">كل الحالات</option><option *ngFor="let status of orderStatuses" [value]="status">{{ statusLabel(status) }}</option></select></label>
+                  <label class="order-filter-field"><span>طريقة الدفع</span><select aria-label="طريقة الدفع" [(ngModel)]="orderPaymentMethodFilter" (ngModelChange)="loadOrders()"><option value="">كل طرق الدفع</option><option value="cod">الدفع عند الاستلام</option><option value="instapay">InstaPay</option></select></label>
+                  <label class="order-filter-field"><span>من تاريخ</span><input type="date" aria-label="من تاريخ" [(ngModel)]="orderDateFrom" (ngModelChange)="loadOrders()"></label>
+                  <label class="order-filter-field"><span>إلى تاريخ</span><input type="date" aria-label="إلى تاريخ" [(ngModel)]="orderDateTo" (ngModelChange)="loadOrders()"></label>
                 </div>
                 <div class="table-wrap orders-table-wrap" *ngIf="orders().length; else noOrders">
                   <table class="wide-table orders-table"><thead><tr>

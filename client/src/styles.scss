@@ -129,6 +129,24 @@ body .dashboard .uploading-badge { right:.35rem; bottom:.35rem; left:auto; backg
 body .dashboard .image-actions { display:flex; flex-wrap:wrap; gap:.3rem; margin-top:.45rem; }
 body .dashboard .image-actions button { flex:1 1 auto; min-width:2rem; padding:.34rem .45rem; font-size:.7rem; }
 
+body .dashboard .visually-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); clip-path:inset(50%); white-space:nowrap; }
+body .dashboard .orders-panel { padding:clamp(1rem, 2.5vw, 1.5rem); }
+body .dashboard .orders-heading { align-items:center; margin-bottom:1rem; }
+body .dashboard .orders-count { display:inline-flex; min-height:2rem; align-items:center; padding-inline:.7rem; border:1px solid #eadbcf; border-radius:999px; background:#faf6f0; color:#8a6844; font-size:.76rem; font-weight:700; white-space:nowrap; }
+body .dashboard .order-filters { display:grid; grid-template-columns:minmax(210px, 2fr) repeat(4, minmax(120px, 1fr)); gap:.75rem; margin-bottom:1rem; padding:.85rem; border:1px solid #eadfd5; border-radius:.9rem; background:#faf7f2; }
+body .dashboard .order-search { position:relative; min-width:0; }
+body .dashboard .order-search svg { position:absolute; z-index:1; top:50%; inset-inline-start:.8rem; width:1.05rem; height:1.05rem; transform:translateY(-50%); color:#9b8370; fill:none; pointer-events:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; stroke-width:1.7; }
+body .dashboard .order-filter-field { display:grid; min-width:0; gap:.35rem; color:#786d64; font-size:.72rem; font-weight:700; }
+body .dashboard .order-filters :is(input, select) { width:100%; max-width:none; min-width:0; min-height:44px; box-sizing:border-box; border-color:#e4d8cd; border-radius:.65rem; background:#fffdf9; color:#362d29; font-size:.82rem; }
+body .dashboard .order-search input { padding-inline-start:2.45rem; }
+body .dashboard .order-filters input::placeholder { color:#a0948a; }
+body .dashboard .order-filters :is(input, select):focus { outline:2px solid rgba(184,154,99,.34); border-color:#b89a63; }
+
+@media (max-width: 1100px) {
+  body .dashboard .order-filters { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  body .dashboard .order-search { grid-column:1 / -1; }
+}
+
 body .dashboard .orders-table { min-width: 1050px; }
 body .dashboard .whatsapp-confirm { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: .42rem; border-color: #1b9d57; background: #25d366; color: #103b24; font-weight: 700; }
 body .dashboard .whatsapp-confirm:hover { background: #20bd5a; }
@@ -141,21 +159,38 @@ body .dashboard .order-item-copy { min-width: 0; flex: 1 1 0; }
 body .dashboard .order-item-copy > span { display: block; overflow-wrap: anywhere; }
 
 @media (max-width: 720px) {
+  body .dashboard .orders-heading { flex-direction:row; justify-content:space-between; }
+  body .dashboard .order-filters { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:.7rem; padding:.75rem; }
+  body .dashboard .order-search { grid-column:1 / -1; }
   body .dashboard .orders-table-wrap { overflow: visible; }
   body .dashboard .orders-table, body .dashboard .orders-table tbody { display: block; width: 100%; min-width: 0; }
   body .dashboard .orders-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   body .dashboard .orders-table tbody { display: grid; gap: .85rem; }
-  body .dashboard .orders-table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: 'identity identity' 'customer customer' 'total status' 'payment payment' 'details details' 'whatsapp whatsapp'; gap: .85rem; padding: 1rem; border: 1px solid rgba(var(--brand-burgundy-rgb), .12); border-radius: .9rem; background: #fffdf9; }
+  body .dashboard .orders-table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: 'identity identity' 'customer customer' 'total status' 'payment payment' 'details details' 'whatsapp whatsapp'; gap: .85rem; padding: 1rem; border: 1px solid rgba(var(--brand-burgundy-rgb), .12); border-radius: 1rem; background: #fffdf9; box-shadow: 0 7px 18px rgba(var(--brand-burgundy-rgb), .04); }
   body .dashboard .orders-table td { display: block; min-width: 0; padding: 0; border: 0; }
   body .dashboard .orders-table td[data-label]::before { display: block; margin-bottom: .35rem; color: #897e75; font-size: .72rem; content: attr(data-label); }
-  body .dashboard .orders-table .order-identity { grid-area: identity; }
-  body .dashboard .orders-table .order-customer { grid-area: customer; }
-  body .dashboard .orders-table .order-total { grid-area: total; }
-  body .dashboard .orders-table .order-status { grid-area: status; }
-  body .dashboard .orders-table .order-payment { grid-area: payment; }
-  body .dashboard .orders-table .order-details { grid-area: details; min-width: 0; }
+  body .dashboard .orders-table .order-identity { display:grid; grid-area:identity; gap:.2rem; padding-bottom:.85rem; border-bottom:1px solid #eee5dc; }
+  body .dashboard .orders-table .order-identity strong { color:var(--brand-burgundy); font-size:.94rem; letter-spacing:.02em; }
+  body .dashboard .orders-table .order-customer { display:grid; grid-area:customer; gap:.16rem; }
+  body .dashboard .orders-table .order-customer strong { color:#3d302a; font-size:.9rem; }
+  body .dashboard .orders-table .order-total, body .dashboard .orders-table .order-status { padding:.7rem; border:1px solid #eee3d9; border-radius:.7rem; background:#fcf9f5; }
+  body .dashboard .orders-table .order-total { grid-area:total; color:var(--brand-burgundy); font-size:.9rem; font-weight:700; }
+  body .dashboard .orders-table .order-status { grid-area:status; }
+  body .dashboard .orders-table .order-payment { display:grid; grid-area:payment; gap:.3rem; padding-top:.1rem; }
+  body .dashboard .orders-table .order-details { grid-area:details; min-width:0; padding-top:.85rem; border-top:1px solid #eee5dc; }
   body .dashboard .orders-table .order-whatsapp-action { display: grid; grid-area: whatsapp; min-width: 0; }
   body .dashboard .orders-table .whatsapp-confirm { width: 100%; }
   body .dashboard .orders-table select { width: 100%; max-width: none; min-height: 44px; }
-  body .dashboard .orders-table .order-item-image { width: 4rem; height: 4rem; }
+  body .dashboard .order-details details { overflow:hidden; border:1px solid #eadfd5; border-radius:.75rem; background:#fcf9f5; }
+  body .dashboard .order-details summary { display:flex; min-height:44px; align-items:center; justify-content:space-between; padding:.45rem .7rem; color:var(--brand-burgundy); font-size:.82rem; font-weight:700; }
+  body .dashboard .order-details details[open] summary { border-bottom:1px solid #eadfd5; background:#f7f0e9; }
+  body .dashboard .order-details details ul { min-width:0; margin:0; padding:.75rem; }
+  body .dashboard .order-item { gap:.6rem; padding:.65rem 0; }
+  body .dashboard .order-item + .order-item { border-top:1px solid #ede4db; }
+  body .dashboard .orders-table .order-item-image { width:3.4rem; height:3.4rem; }
+  body .dashboard .order-item-copy { font-size:.82rem; line-height:1.65; }
+}
+
+@media (max-width: 370px) {
+  body .dashboard .order-filters { grid-template-columns:1fr; }
 }
