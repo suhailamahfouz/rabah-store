@@ -19,20 +19,13 @@ import { StoreService } from '../services/store.service';
       <div class="cart-layout">
         <div class="cart-items">
           <article class="cart-item" *ngFor="let item of cartItems(); trackBy: trackCartItem">
-            <img [src]="item.product.images[0]" [alt]="item.product.name[lang()]" />
+            <img class="item-image" [src]="item.product.images[0]" [alt]="item.product.name[lang()]" />
             <div class="item-copy">
-              <h3>{{ item.product.name[lang()] }}</h3>
-              <p>{{ item.product.shortDescription[lang()] }}</p>
-              <p *ngIf="item.color">{{ lang() === 'ar' ? 'اللون:' : 'Colour:' }} {{ item.colorName }}</p>
-              <label class="item-note-editor">
-                <span>{{ lang() === 'ar' ? 'ملحوظة اختيارية لهذا المنتج' : 'Optional note for this item' }}</span>
-                <textarea rows="2" maxlength="500" [value]="item.note || ''" (input)="updateNote(item.productId, $event, item.cartIndex)" [placeholder]="lang() === 'ar' ? 'اكتبي أي تفاصيل تخص المنتج…' : 'Add any details about this item…'"></textarea>
-              </label>
-              <div class="controls">
-                <div class="qty-selector">
-                  <button type="button" (click)="updateQuantity(item.product.id, item.quantity - 1, item.color, item.variantId)">−</button>
-                  <span>{{ item.quantity }}</span>
-                  <button type="button" (click)="updateQuantity(item.product.id, item.quantity + 1, item.color, item.variantId)">＋</button>
+              <div class="item-heading">
+                <div>
+                  <h3>{{ item.product.name[lang()] }}</h3>
+                  <p class="item-description">{{ item.product.shortDescription[lang()] }}</p>
+                  <p class="item-colour" *ngIf="item.color">{{ lang() === 'ar' ? 'اللون:' : 'Colour:' }} {{ item.colorName }}</p>
                 </div>
                 <button
                   type="button"
@@ -46,9 +39,20 @@ import { StoreService } from '../services/store.service';
                   </svg>
                 </button>
               </div>
-            </div>
-            <div class="item-price">
-              <strong>{{ item.product.price * item.quantity }} {{ currency() }}</strong>
+              <label class="item-note-editor">
+                <span>{{ lang() === 'ar' ? 'ملحوظة اختيارية لهذا المنتج' : 'Optional note for this item' }}</span>
+                <textarea rows="2" maxlength="500" [value]="item.note || ''" (input)="updateNote(item.productId, $event, item.cartIndex)" [placeholder]="lang() === 'ar' ? 'اكتبي أي تفاصيل تخص المنتج…' : 'Add any details about this item…'"></textarea>
+              </label>
+              <div class="controls">
+                <div class="qty-selector">
+                  <button type="button" (click)="updateQuantity(item.product.id, item.quantity - 1, item.color, item.variantId)">−</button>
+                  <span>{{ item.quantity }}</span>
+                  <button type="button" (click)="updateQuantity(item.product.id, item.quantity + 1, item.color, item.variantId)">＋</button>
+                </div>
+                <div class="item-price">
+                  <strong>{{ item.product.price * item.quantity }} {{ currency() }}</strong>
+                </div>
+              </div>
             </div>
           </article>
         </div>
@@ -126,32 +130,63 @@ import { StoreService } from '../services/store.service';
 
       .cart-item {
         display: grid;
-        grid-template-columns: 140px 1fr auto;
+        grid-template-columns: 9.5rem minmax(0, 1fr);
         gap: 1rem;
         background: white;
         border: 1px solid rgba(17, 24, 39, 0.06);
-        border-radius: 1.5rem;
+        border-radius: 1.15rem;
         padding: 1rem;
       }
 
-      .cart-item img {
+      .item-image {
         width: 100%;
-        height: 140px;
+        height: 9.5rem;
         object-fit: cover;
-        border-radius: 1rem;
+        border-radius: 0.8rem;
+        background: #f4f0eb;
+      }
+
+      .item-copy {
+        display: grid;
+        align-content: start;
+        gap: 0.7rem;
+        min-width: 0;
+      }
+
+      .item-heading {
+        display: flex;
+        align-items: start;
+        justify-content: space-between;
+        gap: 0.65rem;
       }
 
       .item-copy h3 {
         margin: 0 0 0.4rem;
+        color: #29221f;
+        font-size: 1.05rem;
+        line-height: 1.3;
       }
 
-      .item-note-editor { display: grid; gap: .4rem; margin-top: .8rem; font-size: .85rem; color: #5d5752; }
+      .item-note-editor { display: grid; gap: .35rem; margin: 0; font-size: .8rem; color: #5d5752; }
       .item-note-editor textarea { width: 100%; box-sizing: border-box; resize: vertical; padding: .7rem; border: 1px solid #e6d9cd; border-radius: .7rem; background: #fffdf9; color: #29221f; }
 
       .item-copy p {
         margin: 0;
         color: #5d5752;
         line-height: 1.5;
+      }
+
+      .item-description {
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+      }
+
+      .item-colour {
+        margin-top: 0.3rem !important;
+        font-size: 0.82rem;
+        font-weight: 700;
       }
 
       .meta-row {
@@ -167,9 +202,8 @@ import { StoreService } from '../services/store.service';
         display: flex;
         justify-content: space-between;
         align-items: center;
-        gap: 1rem;
-        margin-top: 1rem;
-        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin-top: 0.1rem;
       }
 
       .qty-selector {
@@ -178,20 +212,21 @@ import { StoreService } from '../services/store.service';
         gap: 0.75rem;
         background: #f7efe9;
         border-radius: 999px;
-        padding: 0.45rem 0.7rem;
+        padding: 0.32rem 0.58rem;
       }
 
       .qty-selector button {
         border: none;
         background: transparent;
-        font-size: 1.3rem;
+        font-size: 1.15rem;
         cursor: pointer;
       }
 
       .remove-btn {
         display: grid;
-        width: 2.5rem;
-        height: 2.5rem;
+        flex: 0 0 auto;
+        width: 2.1rem;
+        height: 2.1rem;
         place-items: center;
         border: none;
         background: transparent;
@@ -225,7 +260,9 @@ import { StoreService } from '../services/store.service';
       .item-price {
         display: flex;
         align-items: center;
-        font-size: 1.1rem;
+        color: var(--brand-burgundy);
+        font-size: 1rem;
+        white-space: nowrap;
       }
 
       .summary-card {
@@ -280,26 +317,40 @@ import { StoreService } from '../services/store.service';
       }
 
       @media (max-width: 620px) {
+        .page-shell { padding-top: 1.25rem; }
+
         .cart-item {
-          grid-template-columns: 1fr;
-          gap: 1.15rem;
-          padding: 1.15rem;
+          grid-template-columns: clamp(5.9rem, 25vw, 6.8rem) minmax(0, 1fr);
+          gap: 0.8rem;
+          padding: 0.8rem;
+          border-radius: 1rem;
         }
 
-        .cart-item img {
-          height: clamp(190px, 52vw, 250px);
+        .item-image {
+          height: auto;
         }
 
         .item-copy h3 {
-          font-size: 1.15rem;
+          margin-bottom: 0.25rem;
+          font-size: 0.96rem;
         }
 
         .item-copy p {
-          font-size: 0.95rem;
+          font-size: 0.78rem;
+          line-height: 1.4;
         }
 
-        .item-price {
-          font-size: 1.2rem;
+        .item-note-editor { font-size: 0.74rem; }
+        .item-note-editor textarea { min-height: 3.25rem; padding: 0.5rem; font-size: 0.78rem; }
+        .qty-selector { gap: 0.55rem; padding: 0.25rem 0.48rem; }
+        .qty-selector button { font-size: 1rem; }
+        .item-price { font-size: 0.9rem; }
+        .remove-btn { width: 2rem; height: 2rem; }
+      }
+
+      @media (max-width: 380px) {
+        .cart-item {
+          grid-template-columns: 5.3rem minmax(0, 1fr);
         }
       }
     `,

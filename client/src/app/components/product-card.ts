@@ -204,10 +204,10 @@ import { Lang, Product } from '../models/store';
 
       .colour-options {
         display: flex;
-        gap: 0.45rem;
+        gap: 0.2rem;
         min-width: 0;
         overflow-x: auto;
-        padding: 0.1rem;
+        padding: 0;
         scrollbar-width: none;
       }
 
@@ -217,8 +217,8 @@ import { Lang, Product } from '../models/store';
         display: grid;
         flex: 0 0 auto;
         place-items: center;
-        width: 2.75rem;
-        height: 2.75rem;
+        width: 2.1rem;
+        height: 2.1rem;
         padding: 0;
         border: 0;
         background: transparent;
@@ -227,8 +227,8 @@ import { Lang, Product } from '../models/store';
 
       .colour-swatch {
         display: block;
-        width: 2.15rem;
-        height: 2.15rem;
+        width: 1.85rem;
+        height: 1.85rem;
         border: 2px solid #f8f4ee;
         border-radius: 50%;
         box-shadow: 0 0 0 1px #cfc2b6;
@@ -347,7 +347,7 @@ import { Lang, Product } from '../models/store';
         .product-description { display: none; }
         .price-row { width: auto; }
         .quick-actions { gap: 0.5rem; margin-top: 0.18rem; }
-        .colour-swatch { width: 2rem; height: 2rem; }
+        .colour-swatch { width: 1.7rem; height: 1.7rem; }
         .add-button { min-height: 2.65rem; font-size: 0.75rem; }
       }
 
