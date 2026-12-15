@@ -16,7 +16,12 @@ import { Lang, Product } from '../models/store';
           [routerLink]="['/product', product.slug]"
           [attr.aria-label]="product.name[lang]"
         >
-          <img [src]="product.images[0]" [alt]="product.name[lang]" loading="lazy" />
+          <img
+            [src]="displayImage"
+            [alt]="displayImageAlt"
+            [class.image-swap]="imageSwap"
+            loading="lazy"
+          />
           <span class="stock-badge" *ngIf="outOfStock">{{ lang === 'ar' ? 'نفد المخزون' : 'Out of stock' }}</span>
           <span class="sale-badge" *ngIf="discountPercent && !outOfStock"
             >{{ discountPercent }}% {{ lang === 'ar' ? 'خصم' : 'OFF' }}</span
@@ -128,6 +133,15 @@ import { Lang, Product } from '../models/store';
         transition: transform 650ms cubic-bezier(0.2, 0.7, 0.2, 1);
       }
 
+      .image-link img.image-swap {
+        animation: product-image-swap 260ms ease-out;
+      }
+
+      @keyframes product-image-swap {
+        from { opacity: 0.36; transform: scale(1.018); }
+        to { opacity: 1; transform: scale(1); }
+      }
+
       .product-card:hover .image-link img {
         transform: scale(1.045);
       }
@@ -202,8 +216,8 @@ import { Lang, Product } from '../models/store';
 
       .colour-choice {
         flex: 0 0 auto;
-        width: 2.25rem;
-        height: 2.25rem;
+        width: 2.75rem;
+        height: 2.75rem;
         padding: 0;
         border: 2px solid #f8f4ee;
         border-radius: 50%;
@@ -324,7 +338,7 @@ import { Lang, Product } from '../models/store';
         .product-description { display: none; }
         .price-row { width: auto; }
         .quick-actions { gap: 0.5rem; margin-top: 0.18rem; }
-        .colour-choice { width: 2rem; height: 2rem; }
+        .colour-choice { width: 2.75rem; height: 2.75rem; }
         .add-button { min-height: 2.65rem; font-size: 0.75rem; }
       }
 
@@ -333,6 +347,8 @@ import { Lang, Product } from '../models/store';
         .product-name {
           transition: none;
         }
+
+        .image-link img.image-swap { animation: none; }
       }
     `,
   ],
@@ -346,13 +362,35 @@ export class ProductCardComponent implements OnChanges {
   @Output() wishlistToggle = new EventEmitter<string>();
   @Output() addToCart = new EventEmitter<{ productId: string; color?: string }>();
   selectedColor = '';
+  imageSwap = false;
+  private imageSwapTimer?: ReturnType<typeof setTimeout>;
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['product']) this.selectedColor = '';
+    if (changes['product']) {
+      this.selectedColor = '';
+      this.imageSwap = false;
+    }
   }
 
   get outOfStock(): boolean { return !(this.product.stock > 0); }
-  selectColor(color: string): void { this.selectedColor = color; }
+  get displayImage(): string {
+    const selectedColorIndex = this.product.colorOptions?.findIndex((color) => color.hex === this.selectedColor) ?? -1;
+    return this.product.images[selectedColorIndex] ?? this.product.images[0] ?? '';
+  }
+  get displayImageAlt(): string {
+    const selectedColor = this.product.colorOptions?.find((color) => color.hex === this.selectedColor);
+    return selectedColor ? `${this.product.name[this.lang]} — ${selectedColor.name[this.lang]}` : this.product.name[this.lang];
+  }
+  selectColor(color: string): void {
+    if (this.selectedColor === color) return;
+    this.selectedColor = color;
+    this.imageSwap = false;
+    if (this.imageSwapTimer) clearTimeout(this.imageSwapTimer);
+    this.imageSwapTimer = setTimeout(() => {
+      this.imageSwap = true;
+      this.imageSwapTimer = setTimeout(() => this.imageSwap = false, 260);
+    });
+  }
   colourBackground(color: ProductColor): string { return productColorBackground(color); }
   requestAddToCart(): void {
     if (!this.outOfStock && (!this.product.colorOptions?.length || this.selectedColor)) {

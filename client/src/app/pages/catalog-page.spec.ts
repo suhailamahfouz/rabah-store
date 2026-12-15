@@ -25,9 +25,12 @@ const apiProducts = mockCategories.map((category, index) => ({
   stock: 5,
   category: category.id,
   colors: ['#8B5E3C'],
-  colorOptions: [{ hex: '#8B5E3C', name: { ar: 'بني', en: 'Brown' } }],
+  colorOptions: [
+    { hex: '#8B5E3C', name: { ar: 'بني', en: 'Brown' } },
+    { hex: '#111111', name: { ar: 'أسود', en: 'Black' } },
+  ],
   variants: [{ id: `variant-${index}`, color: { ar: 'بني', en: 'Brown' }, hex: '#8B5E3C', stock: 5 }],
-  images: ['https://example.com/product.jpg'],
+  images: ['https://example.com/brown-bag.jpg', 'https://example.com/black-bag.jpg'],
   features: [],
 }));
 
@@ -191,7 +194,7 @@ describe('CatalogPageComponent', () => {
     expect(prices).toEqual([...prices].sort((first, second) => second - first));
   });
 
-  it('toggles wishlist items and requires a color choice before adding a variant product', async () => {
+  it('switches the product image and adds the selected color from the catalog', async () => {
     const root = harness.routeNativeElement!;
     const productId = component.filteredProducts()[0].id;
     const productUrl = root
@@ -201,12 +204,19 @@ describe('CatalogPageComponent', () => {
     harness.detectChanges();
     expect(TestBed.inject(StoreService).isWishlisted(productId)).toBe(true);
 
+    const productImage = root.querySelector<HTMLImageElement>('.image-link img')!;
+    expect(productImage.getAttribute('src')).toBe('https://example.com/brown-bag.jpg');
+
+    root.querySelectorAll<HTMLButtonElement>('.colour-choice')[1].click();
+    harness.detectChanges();
+    expect(productImage.getAttribute('src')).toBe('https://example.com/black-bag.jpg');
+
     root.querySelector<HTMLButtonElement>('.add-button')!.click();
     expect(
       TestBed.inject(StoreService)
         .cart()
-        .some((item) => item.productId === productId),
-    ).toBe(false);
+        .some((item) => item.productId === productId && item.color === '#111111'),
+    ).toBe(true);
 
     const productPage = await harness.navigateByUrl(productUrl, ProductDetailPageComponent);
     const record = apiProducts.find((item) => item.id === productId)!;
