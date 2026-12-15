@@ -121,7 +121,13 @@ describe('AdminDashboardPageComponent', () => {
         address: 'شارع التحرير 12',
         notes: '',
       },
-      items: [],
+      items: [{
+        name: { ar: 'شنطة يد', en: 'Handbag' },
+        image: 'https://example.com/handbag.jpg',
+        sku: 'BAG-1',
+        quantity: 1,
+        unitPrice: 500,
+      }],
       subtotal: 500,
       shippingFee: 50,
       total: 550,
@@ -140,6 +146,7 @@ describe('AdminDashboardPageComponent', () => {
     expect(table.querySelector('thead th')?.textContent).toContain('تأكيد الطلب');
     expect(table.querySelector('tbody td')?.classList).toContain('order-whatsapp-action');
     expect(table.textContent).toContain('تأكيد عبر واتساب');
+    expect(table.querySelector('.order-item-image')?.getAttribute('src')).toBe('https://example.com/handbag.jpg');
 
     const url = component.whatsappConfirmationUrl(order);
     expect(url).toContain('https://wa.me/201012345678?text=');

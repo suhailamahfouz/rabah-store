@@ -132,7 +132,7 @@ export interface AdminOrder {
     address: string;
     notes: string;
   };
-  items: Array<{ name: { ar: string; en: string }; sku: string; quantity: number; unitPrice: number; color?: { ar: string; en: string }; note?: string }>;
+  items: Array<{ name: { ar: string; en: string }; image?: string; sku: string; quantity: number; unitPrice: number; color?: { ar: string; en: string }; note?: string }>;
   subtotal: number;
   shippingFee: number;
   total: number;

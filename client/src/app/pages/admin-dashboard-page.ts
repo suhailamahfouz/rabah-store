@@ -306,7 +306,7 @@ const EMPTY_SETTINGS: AdminSettings = {
                           <small *ngIf="order.paymentProof?.transferReference">رقم المرجع: {{ order.paymentProof?.transferReference }}</small>
                         </ng-container></td>
                       <td data-label="التفاصيل" class="order-details"><details><summary>المنتجات ({{ formatNumber(order.items.length) }})</summary>
-                        <ul><li *ngFor="let item of order.items">{{ item.name.ar }} × {{ formatNumber(item.quantity) }} — {{ formatCurrency(item.unitPrice, order.currency) }}<p *ngIf="item.color" class="item-note">{{ item.color.ar || item.color.en }}</p><p *ngIf="item.note" class="item-note">ملحوظة: {{ item.note }}</p></li></ul>
+                        <ul class="order-items"><li *ngFor="let item of order.items" class="order-item"><img *ngIf="item.image" class="order-item-image" [src]="item.image" [alt]="item.name.ar || item.name.en" loading="lazy"><div class="order-item-copy"><span>{{ item.name.ar || item.name.en || item.sku }} × {{ formatNumber(item.quantity) }} — {{ formatCurrency(item.unitPrice, order.currency) }}</span><p *ngIf="item.color" class="item-note">{{ item.color.ar || item.color.en }}</p><p *ngIf="item.note" class="item-note">ملحوظة: {{ item.note }}</p></div></li></ul>
                         <small *ngIf="order.customer.notes">ملاحظات: {{ order.customer.notes }}</small>
                       </details></td>
                     </tr>
