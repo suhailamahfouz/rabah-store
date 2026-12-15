@@ -80,17 +80,12 @@ import { Lang, Product } from '../models/store';
       .product-card {
         position: relative;
         height: 100%;
-        overflow: hidden;
-        border: 1px solid rgba(var(--brand-burgundy-rgb), 0.08);
-        border-radius: 0.9rem;
-        background: #fffdf9;
-        box-shadow: 0 8px 22px rgba(41, 34, 31, 0.045);
-        transition: transform 180ms ease, box-shadow 180ms ease;
+        background: transparent;
       }
 
       .product-card:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 14px 28px rgba(41, 34, 31, 0.09);
+        transform: none;
+        box-shadow: none;
       }
 
       .stock-badge { position: absolute; inset-block-start: .85rem; inset-inline-start: .85rem; padding: .5rem .7rem; border-radius: .35rem; background: var(--brand-burgundy); color: #fffdf9; font-size: .75rem; font-weight: 700; }
@@ -101,7 +96,8 @@ import { Lang, Product } from '../models/store';
         position: relative;
         overflow: hidden;
         aspect-ratio: 0.82;
-        background: #eee7de;
+        border-radius: 0.25rem;
+        background: #f1efeb;
       }
 
       .image-link,
@@ -208,8 +204,8 @@ import { Lang, Product } from '../models/store';
 
       .product-copy {
         display: grid;
-        gap: 0.45rem;
-        padding: 0.9rem 0.85rem 1rem;
+        gap: 0.35rem;
+        padding: 0.8rem 0 0;
       }
 
       .product-meta,
@@ -229,12 +225,13 @@ import { Lang, Product } from '../models/store';
 
       .product-name {
         display: -webkit-box;
-        min-height: 2.55em;
+        min-height: 0;
         overflow: hidden;
         color: #29221f;
-        font-family: var(--font-display);
-        font-size: 1.08rem;
-        line-height: 1.28;
+        font-family: var(--font-sans);
+        font-size: 0.9rem;
+        font-weight: 700;
+        line-height: 1.4;
         text-decoration: none;
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 2;
@@ -245,33 +242,20 @@ import { Lang, Product } from '../models/store';
       }
 
       .product-description {
-        display: -webkit-box;
-        min-height: 2.5em;
-        overflow: hidden;
-        margin: 0;
-        color: #82776e;
-        font-size: 0.76rem;
-        line-height: 1.6;
-        -webkit-box-orient: vertical;
-        -webkit-line-clamp: 2;
+        display: none;
       }
 
       .price-row {
-        width: fit-content;
-        min-height: 2.3rem;
-        box-sizing: border-box;
-        padding: 0.3rem 0.55rem;
-        border: 1px solid #eadbcf;
-        border-radius: 0.55rem;
-        background: #faf4ed;
+        min-height: 0;
+        padding: 0;
         justify-content: flex-start;
       }
 
       .current-price {
         color: var(--brand-burgundy);
-        font-size: 1rem;
+        font-size: 0.96rem;
         font-weight: 800;
-        letter-spacing: 0.015em;
+        letter-spacing: 0.01em;
       }
 
       .original-price {
@@ -281,20 +265,19 @@ import { Lang, Product } from '../models/store';
       }
 
       @media (max-width: 760px) {
-        .product-card { border-radius: 0.75rem; }
         .quick-actions {
-          opacity: 1;
-          transform: none;
+          display: none;
         }
 
         .product-copy {
-          gap: 0.4rem;
-          padding: 0.75rem 0.7rem 0.8rem;
+          gap: 0.28rem;
+          padding-top: 0.65rem;
         }
 
-        .product-name { font-size: 1rem; }
+        .product-meta { display: none; }
+        .product-name { font-size: 0.88rem; }
         .product-description { display: none; }
-        .price-row { width: 100%; }
+        .price-row { width: auto; }
       }
 
       @media (prefers-reduced-motion: reduce) {
