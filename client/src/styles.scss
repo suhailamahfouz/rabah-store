@@ -128,3 +128,28 @@ body .dashboard .primary-badge { top:.35rem; }
 body .dashboard .uploading-badge { right:.35rem; bottom:.35rem; left:auto; background:rgba(92,69,43,.9); }
 body .dashboard .image-actions { display:flex; flex-wrap:wrap; gap:.3rem; margin-top:.45rem; }
 body .dashboard .image-actions button { flex:1 1 auto; min-width:2rem; padding:.34rem .45rem; font-size:.7rem; }
+
+body .dashboard .orders-table { min-width: 1050px; }
+body .dashboard .whatsapp-confirm { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: .42rem; border-color: #1b9d57; background: #25d366; color: #103b24; font-weight: 700; }
+body .dashboard .whatsapp-confirm:hover { background: #20bd5a; }
+body .dashboard .whatsapp-confirm svg { width: 1.1rem; height: 1.1rem; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
+body .dashboard .order-whatsapp-action { min-width: 180px; }
+
+@media (max-width: 720px) {
+  body .dashboard .orders-table-wrap { overflow: visible; }
+  body .dashboard .orders-table, body .dashboard .orders-table tbody { display: block; width: 100%; min-width: 0; }
+  body .dashboard .orders-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  body .dashboard .orders-table tbody { display: grid; gap: .85rem; }
+  body .dashboard .orders-table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: 'identity identity' 'customer customer' 'total status' 'payment details' 'whatsapp whatsapp'; gap: .85rem; padding: 1rem; border: 1px solid rgba(var(--brand-burgundy-rgb), .12); border-radius: .9rem; background: #fffdf9; }
+  body .dashboard .orders-table td { display: block; min-width: 0; padding: 0; border: 0; }
+  body .dashboard .orders-table td[data-label]::before { display: block; margin-bottom: .35rem; color: #897e75; font-size: .72rem; content: attr(data-label); }
+  body .dashboard .orders-table .order-identity { grid-area: identity; }
+  body .dashboard .orders-table .order-customer { grid-area: customer; }
+  body .dashboard .orders-table .order-total { grid-area: total; }
+  body .dashboard .orders-table .order-status { grid-area: status; }
+  body .dashboard .orders-table .order-payment { grid-area: payment; }
+  body .dashboard .orders-table .order-details { grid-area: details; }
+  body .dashboard .orders-table .order-whatsapp-action { display: grid; grid-area: whatsapp; min-width: 0; }
+  body .dashboard .orders-table .whatsapp-confirm { width: 100%; }
+  body .dashboard .orders-table select { width: 100%; max-width: none; min-height: 44px; }
+}

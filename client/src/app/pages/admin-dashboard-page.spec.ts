@@ -107,4 +107,67 @@ describe('AdminDashboardPageComponent', () => {
     expect(component.statusLabel('completed')).toBe('اتسلّم');
     expect(component.paymentLabel('awaiting_verification')).toBe('مستني مراجعة التحويل');
   });
+
+  it('shows a WhatsApp confirmation action and builds a complete confirmation message', () => {
+    const { fixture, component } = createComponent();
+    const order = {
+      _id: 'order-1',
+      orderNumber: 'RBAH-2026-0001',
+      customer: {
+        fullName: 'سها محمود',
+        phone: '01012345678',
+        governorate: 'المنوفية',
+        city: 'مدينة السادات',
+        address: 'شارع التحرير 12',
+        notes: '',
+      },
+      items: [],
+      subtotal: 500,
+      shippingFee: 50,
+      total: 550,
+      currency: 'EGP',
+      paymentMethod: 'cod',
+      paymentStatus: 'pending',
+      orderStatus: 'new',
+      createdAt: '2026-01-01T10:00:00.000Z',
+    };
+
+    component.orders.set([order]);
+    component.selectTab('orders');
+    fixture.detectChanges();
+
+    const table = fixture.nativeElement.querySelector('.orders-table') as HTMLElement;
+    expect(table.querySelector('thead th')?.textContent).toContain('تأكيد الطلب');
+    expect(table.querySelector('tbody td')?.classList).toContain('order-whatsapp-action');
+    expect(table.textContent).toContain('تأكيد عبر واتساب');
+
+    const url = component.whatsappConfirmationUrl(order);
+    expect(url).toContain('https://wa.me/201012345678?text=');
+    const message = decodeURIComponent(url!.split('text=')[1]);
+    expect(message).toContain('RBAH-2026-0001');
+    expect(message).toContain('المنوفية، مدينة السادات، شارع التحرير 12');
+    expect(message).toContain('رقم الموبايل: 01012345678');
+  });
+
+  it('rejects cancelled orders and invalid phone numbers before opening WhatsApp', () => {
+    const { component } = createComponent();
+    const baseOrder = {
+      _id: 'order-2',
+      orderNumber: 'RBAH-2026-0002',
+      customer: { fullName: 'عميل', phone: '123', governorate: '', city: '', address: '', notes: '' },
+      items: [],
+      subtotal: 100,
+      shippingFee: 0,
+      total: 100,
+      currency: 'EGP',
+      paymentMethod: 'cod',
+      paymentStatus: 'pending',
+      orderStatus: 'cancelled',
+      createdAt: '2026-01-01T10:00:00.000Z',
+    };
+
+    expect(component.whatsappConfirmationUrl(baseOrder)).toBeNull();
+    component.confirmOrderOnWhatsApp(baseOrder);
+    expect(component.errorMessage()).toBe('رقم موبايل العميل غير صالح لإرسال رسالة واتساب.');
+  });
 });

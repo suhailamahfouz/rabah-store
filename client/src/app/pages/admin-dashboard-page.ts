@@ -271,18 +271,32 @@ const EMPTY_SETTINGS: AdminSettings = {
                   <select [(ngModel)]="orderPaymentMethodFilter" (ngModelChange)="loadOrders()"><option value="">كل طرق الدفع</option><option value="cod">الدفع عند الاستلام</option><option value="instapay">InstaPay</option></select>
                   <input type="date" [(ngModel)]="orderDateFrom" (ngModelChange)="loadOrders()"><input type="date" [(ngModel)]="orderDateTo" (ngModelChange)="loadOrders()">
                 </div>
-                <div class="table-wrap" *ngIf="orders().length; else noOrders">
-                  <table class="wide-table"><thead><tr>
+                <div class="table-wrap orders-table-wrap" *ngIf="orders().length; else noOrders">
+                  <table class="wide-table orders-table"><thead><tr>
+                    <th scope="col" class="whatsapp-column-heading">تأكيد الطلب</th>
                     <th>الأوردر</th><th>العميل والعنوان</th><th>الإجمالي</th><th>حالة الأوردر</th><th>حالة الدفع</th><th>التفاصيل</th>
                   </tr></thead><tbody>
                     <tr *ngFor="let order of orders()">
-                      <td><strong>{{ order.orderNumber }}</strong><small>{{ formatDate(order.createdAt) }}</small></td>
-                      <td><strong>{{ order.customer.fullName }}</strong><small>{{ order.customer.phone }} · {{ order.customer.governorate }}، {{ order.customer.city }}</small><small>{{ order.customer.address }}</small></td>
-                      <td>{{ formatCurrency(order.total, order.currency) }}</td>
-                      <td><select [ngModel]="order.orderStatus" (ngModelChange)="saveOrderStatus(order, $event)" [name]="'order-status-' + order._id" [attr.aria-label]="'حالة الأوردر ' + order.orderNumber">
+                      <td data-label="تأكيد الطلب" class="order-whatsapp-action">
+                        <button
+                          class="whatsapp-confirm"
+                          type="button"
+                          (click)="confirmOrderOnWhatsApp(order)"
+                          [disabled]="confirmingOrderId() !== null || order.orderStatus === 'cancelled'"
+                          [attr.aria-label]="'تأكيد الطلب ' + order.orderNumber + ' وإرسال رسالة واتساب للعميل'"
+                        >
+                          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.8a8.5 8.5 0 0 1-12.55 7.5L3.5 20.5l1.25-4.25a8.5 8.5 0 1 1 15.75-4.45Z"></path><path d="M8.5 7.7c.2-.45.4-.46.7-.46h.35c.1 0 .3.04.4.28l.9 2.1c.08.2.05.35-.05.5l-.4.5c-.12.12-.25.26-.1.5.18.3.82 1.35 1.78 2.18 1.23 1.08 2.27 1.42 2.6 1.58.32.16.5.14.7-.08l.9-1.05c.2-.24.42-.2.7-.1l2.1 1c.25.12.42.18.48.3.06.13.06.74-.17 1.45-.22.7-1.3 1.35-1.8 1.42-.45.07-1.03.1-1.67-.1-.38-.12-.86-.28-1.48-.55-2.6-1.12-4.3-3.72-4.43-3.9-.14-.2-1.07-1.42-1.07-2.7 0-1.28.67-1.9.9-2.16Z"></path></svg>
+                          <span>{{ confirmingOrderId() === order._id ? 'جارٍ فتح واتساب…' : (order.orderStatus === 'new' ? 'تأكيد عبر واتساب' : 'إعادة إرسال التأكيد') }}</span>
+                        </button>
+                        <small *ngIf="order.orderStatus === 'cancelled'">لا يمكن تأكيد طلب مُلغى</small>
+                      </td>
+                      <td data-label="الأوردر" class="order-identity"><strong>{{ order.orderNumber }}</strong><small>{{ formatDate(order.createdAt) }}</small></td>
+                      <td data-label="العميل والعنوان" class="order-customer"><strong>{{ order.customer.fullName }}</strong><small>{{ order.customer.phone }} · {{ order.customer.governorate }}، {{ order.customer.city }}</small><small>{{ order.customer.address }}</small></td>
+                      <td data-label="الإجمالي" class="order-total">{{ formatCurrency(order.total, order.currency) }}</td>
+                      <td data-label="حالة الأوردر" class="order-status"><select [ngModel]="order.orderStatus" (ngModelChange)="saveOrderStatus(order, $event)" [name]="'order-status-' + order._id" [attr.aria-label]="'حالة الأوردر ' + order.orderNumber">
                         <option *ngFor="let status of orderStatuses" [value]="status">{{ statusLabel(status) }}</option>
                       </select></td>
-                      <td><select [ngModel]="order.paymentStatus" (ngModelChange)="savePaymentStatus(order, $event)" [name]="'payment-status-' + order._id" [attr.aria-label]="'حالة الدفع ' + order.orderNumber">
+                      <td data-label="حالة الدفع" class="order-payment"><select [ngModel]="order.paymentStatus" (ngModelChange)="savePaymentStatus(order, $event)" [name]="'payment-status-' + order._id" [attr.aria-label]="'حالة الدفع ' + order.orderNumber">
                         <option *ngFor="let status of paymentStatuses" [value]="status">{{ paymentLabel(status) }}</option>
                       </select><small>{{ paymentMethodLabel(order.paymentMethod) }}</small>
                         <ng-container *ngIf="order.paymentMethod === 'instapay'">
@@ -291,7 +305,7 @@ const EMPTY_SETTINGS: AdminSettings = {
                           <small *ngIf="!order.paymentProof">لسه مفيش إثبات تحويل</small>
                           <small *ngIf="order.paymentProof?.transferReference">رقم المرجع: {{ order.paymentProof?.transferReference }}</small>
                         </ng-container></td>
-                      <td><details><summary>المنتجات ({{ formatNumber(order.items.length) }})</summary>
+                      <td data-label="التفاصيل" class="order-details"><details><summary>المنتجات ({{ formatNumber(order.items.length) }})</summary>
                         <ul><li *ngFor="let item of order.items">{{ item.name.ar }} × {{ formatNumber(item.quantity) }} — {{ formatCurrency(item.unitPrice, order.currency) }}<p *ngIf="item.color" class="item-note">{{ item.color.ar || item.color.en }}</p><p *ngIf="item.note" class="item-note">ملحوظة: {{ item.note }}</p></li></ul>
                         <small *ngIf="order.customer.notes">ملاحظات: {{ order.customer.notes }}</small>
                       </details></td>
@@ -760,7 +774,10 @@ const EMPTY_SETTINGS: AdminSettings = {
     .dialog-actions button { min-width: 7rem; }
     .dialog-actions button.danger { background: var(--brand-burgundy); color: #fff; }
     @keyframes dialog-enter { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
-    @media (max-width: 700px) { .site-image-grid { grid-template-columns: 1fr; } .image-manager-heading { align-items: flex-start; } }
+    @media (max-width: 700px) {
+      .site-image-grid { grid-template-columns: 1fr; }
+      .image-manager-heading { align-items: flex-start; }
+    }
     @media (max-width: 470px) { .confirm-dialog { padding: 1.35rem; } .dialog-actions button { min-width: 0; flex: 1; } }
     @media (prefers-reduced-motion: reduce) { .confirm-dialog { animation: none; } }
     .report-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(260px, .8fr); gap: 1rem; }
@@ -802,6 +819,7 @@ export class AdminDashboardPageComponent {
   readonly categories = signal<AdminCategory[]>([]);
   readonly orders = signal<AdminOrder[]>([]);
   readonly ordersState = signal<AdminLoadState>('loading');
+  readonly confirmingOrderId = signal<string | null>(null);
   readonly customers = signal<AdminCustomer[]>([]);
   readonly customersState = signal<AdminLoadState>('loading');
   readonly selectedCustomer = signal<AdminCustomerDetail | null>(null);
@@ -1551,6 +1569,67 @@ export class AdminDashboardPageComponent {
     this.adminApi.updateOrder(order._id, { paymentStatus: status }).subscribe({ next: ({ data }) => { this.orders.set(this.orders().map((item) => item._id === order._id ? data : item)); this.successMessage.set('تم تحديث حالة الدفع.'); this.loadDashboard(); }, error: () => { this.errorMessage.set('تعذر تحديث حالة الدفع.'); this.loadOrders(); } });
   }
 
+  /** Confirms a new order before opening a prefilled WhatsApp conversation with its customer. */
+  confirmOrderOnWhatsApp(order: AdminOrder): void {
+    const whatsappUrl = this.whatsappConfirmationUrl(order);
+    if (!whatsappUrl) {
+      this.errorMessage.set('رقم موبايل العميل غير صالح لإرسال رسالة واتساب.');
+      return;
+    }
+    if (order.orderStatus === 'cancelled') {
+      this.errorMessage.set('لا يمكن تأكيد طلب مُلغى.');
+      return;
+    }
+
+    this.clearFeedback();
+    // Open a harmless tab while the click is still a user gesture. It is then
+    // redirected only after the order is safely confirmed by the server.
+    const whatsappWindow = window.open('about:blank', '_blank');
+    if (whatsappWindow) whatsappWindow.opener = null;
+
+    if (order.orderStatus !== 'new') {
+      this.openWhatsAppConfirmation(whatsappWindow, whatsappUrl);
+      this.successMessage.set('تم فتح رسالة التأكيد على واتساب.');
+      return;
+    }
+
+    this.confirmingOrderId.set(order._id);
+    this.adminApi.updateOrder(order._id, { orderStatus: 'confirmed' }).subscribe({
+      next: ({ data }) => {
+        this.orders.set(this.orders().map((item) => item._id === order._id ? data : item));
+        this.confirmingOrderId.set(null);
+        this.openWhatsAppConfirmation(whatsappWindow, whatsappUrl);
+        this.successMessage.set('تم تأكيد الطلب وفتح رسالة واتساب للعميل.');
+        this.loadDashboard();
+      },
+      error: () => {
+        whatsappWindow?.close();
+        this.confirmingOrderId.set(null);
+        this.errorMessage.set('تعذر تأكيد الطلب، لذلك لم يتم إرسال رسالة واتساب.');
+        this.loadOrders();
+      },
+    });
+  }
+
+  whatsappConfirmationUrl(order: AdminOrder): string | null {
+    const phone = this.whatsappPhone(order.customer.phone);
+    if (!phone) return null;
+
+    const customer = order.customer;
+    const address = [customer.governorate, customer.city, customer.address].filter(Boolean).join('، ') || 'غير مسجل';
+    const storeName = this.settings().storeName.trim() || 'RABAH';
+    const message = [
+      `أهلًا ${customer.fullName || 'بك'}،`,
+      `تم تأكيد طلبك رقم ${order.orderNumber} من ${storeName}.`,
+      `العنوان: ${address}`,
+      `رقم الموبايل: ${customer.phone}`,
+      `الإجمالي: ${this.formatCurrency(order.total, order.currency)}`,
+      'شكرًا لتسوقك معنا.',
+    ].join('\n');
+
+    return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+  }
+
   saveSettings(): void {
     const draft = this.settingsDraft;
     if (!draft) return;
@@ -1819,6 +1898,22 @@ export class AdminDashboardPageComponent {
 
   private splitList(value: string): string[] {
     return value.split(',').map((item) => item.trim()).filter(Boolean);
+  }
+
+  private whatsappPhone(value: string): string | null {
+    let digits = value.replace(/\D/g, '');
+    if (digits.startsWith('00')) digits = digits.slice(2);
+    if (digits.startsWith('0')) digits = `20${digits.slice(1)}`;
+    else if (digits.length === 10 && digits.startsWith('1')) digits = `20${digits}`;
+    return digits.length >= 10 && digits.length <= 15 ? digits : null;
+  }
+
+  private openWhatsAppConfirmation(whatsappWindow: Window | null, url: string): void {
+    if (whatsappWindow && !whatsappWindow.closed) {
+      whatsappWindow.location.assign(url);
+      return;
+    }
+    window.open(url, '_blank', 'noopener,noreferrer');
   }
 
   private clearFeedback(): void {
