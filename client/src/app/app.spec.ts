@@ -1,15 +1,13 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { App } from './app';
-import { routes } from './app.routes';
+import { appConfig } from './app.config';
 
 describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
+      providers: [...appConfig.providers, provideHttpClientTesting()],
     }).compileComponents();
   });
 
@@ -27,9 +25,11 @@ describe('App', () => {
     const fixture = TestBed.createComponent(App);
     // Requests are served by HttpTestingController, so rendering never waits on a real network.
     fixture.detectChanges();
-    TestBed.inject(HttpTestingController);
+    const http = TestBed.inject(HttpTestingController);
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('app-header')).not.toBeNull();
     expect(compiled.querySelector('router-outlet')).not.toBeNull();
+    expect(compiled.querySelector('app-storefront-intro')).not.toBeNull();
+    expect(() => http.expectNone('/api/health')).not.toThrow();
   });
 });

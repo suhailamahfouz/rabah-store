@@ -5,11 +5,12 @@ import { filter } from 'rxjs';
 import { HeaderComponent } from './layout/header';
 import { FooterComponent } from './layout/footer';
 import { CartNotificationComponent } from './layout/cart-notification';
+import { StorefrontIntroComponent } from './components/storefront-intro';
 import { SeoService } from './services/seo.service';
 import { StoreService } from './services/store.service';
 
 @Component({
-  imports: [CommonModule, RouterOutlet, HeaderComponent, FooterComponent, CartNotificationComponent],
+  imports: [CommonModule, RouterOutlet, HeaderComponent, FooterComponent, CartNotificationComponent, StorefrontIntroComponent],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',
