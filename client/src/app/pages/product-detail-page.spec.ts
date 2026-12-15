@@ -45,6 +45,8 @@ describe('ProductDetailPageComponent general inventory', () => {
     swatches[1].click();
     fixture.detectChanges();
     expect(swatches[1].getAttribute('aria-pressed')).toBe('true');
+    expect(fixture.componentInstance.selectedImage()).toBe(1);
+    expect(fixture.nativeElement.querySelector('.main-image')?.getAttribute('src')).toBe('/second.jpg');
     expect(fixture.componentInstance.canAddToCart()).toBe(true);
     fixture.componentInstance.addToCart();
     expect(addToCartCall).toEqual(['product-1', 1, '#FFFFFF']);

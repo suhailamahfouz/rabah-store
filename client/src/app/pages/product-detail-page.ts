@@ -12,6 +12,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ColorSwatchesComponent } from '../components/color-swatches';
 import { StorefrontSkeletonComponent } from '../components/storefront-skeleton';
+import { ProductColor } from '../data/product-colors';
 import { Product } from '../models/store';
 import { ProductService } from '../services/product.service';
 import { StorefrontLoadingService } from '../services/storefront-loading.service';
@@ -202,7 +203,7 @@ import { StoreService } from '../services/store.service';
               [colors]="selectedProduct.colorOptions!"
               [selected]="[selectedColor()]"
               [lang]="lang()"
-              (choose)="selectedColor.set($event.hex)"
+              (choose)="selectColor($event)"
             />
           </section>
 
@@ -1086,6 +1087,11 @@ export class ProductDetailPageComponent {
   }
   selectImage(index: number): void {
     if (this.product()?.images[index]) this.selectedImage.set(index);
+  }
+  selectColor(color: ProductColor): void {
+    this.selectedColor.set(color.hex);
+    const imageIndex = this.product()?.colorOptions?.findIndex((option) => option.hex === color.hex) ?? -1;
+    if (this.product()?.images[imageIndex]) this.selectedImage.set(imageIndex);
   }
   openImage(index: number): void {
     if (this.product()?.images[index]) {
