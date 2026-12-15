@@ -72,11 +72,10 @@ import { Lang, Product } from '../models/store';
                 type="button"
                 class="colour-choice"
                 [class.selected]="selectedColor === colour.hex"
-                [style.background]="colourBackground(colour)"
                 [attr.aria-label]="colour.name[lang]"
                 [attr.aria-pressed]="selectedColor === colour.hex"
                 (click)="selectColor(colour.hex)"
-              ></button>
+              ><span class="colour-swatch" [style.background]="colourBackground(colour)"></span></button>
             </div>
           </div>
           <button type="button" class="add-button" [disabled]="outOfStock || (!!product.colorOptions?.length && !selectedColor)" (click)="requestAddToCart()">
@@ -215,17 +214,27 @@ import { Lang, Product } from '../models/store';
       .colour-options::-webkit-scrollbar { display: none; }
 
       .colour-choice {
+        display: grid;
         flex: 0 0 auto;
+        place-items: center;
         width: 2.75rem;
         height: 2.75rem;
         padding: 0;
-        border: 2px solid #f8f4ee;
-        border-radius: 50%;
-        box-shadow: 0 0 0 1px #cfc2b6;
+        border: 0;
+        background: transparent;
         cursor: pointer;
       }
 
-      .colour-choice.selected {
+      .colour-swatch {
+        display: block;
+        width: 2.35rem;
+        height: 2.35rem;
+        border: 2px solid #f8f4ee;
+        border-radius: 50%;
+        box-shadow: 0 0 0 1px #cfc2b6;
+      }
+
+      .colour-choice.selected .colour-swatch {
         box-shadow: 0 0 0 2px var(--brand-burgundy);
       }
 
@@ -338,7 +347,7 @@ import { Lang, Product } from '../models/store';
         .product-description { display: none; }
         .price-row { width: auto; }
         .quick-actions { gap: 0.5rem; margin-top: 0.18rem; }
-        .colour-choice { width: 2.75rem; height: 2.75rem; }
+        .colour-swatch { width: 2.2rem; height: 2.2rem; }
         .add-button { min-height: 2.65rem; font-size: 0.75rem; }
       }
 
