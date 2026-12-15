@@ -185,8 +185,14 @@ import { Lang, Product } from '../models/store';
 
       .quick-actions {
         display: grid;
+        grid-template-rows: 3.45rem 2.75rem;
         gap: 0.55rem;
+        min-height: 6.75rem;
         margin-top: 0.35rem;
+      }
+
+      .quick-actions > .add-button:only-child {
+        grid-row: 2;
       }
 
       .card-colours {
@@ -297,7 +303,7 @@ import { Lang, Product } from '../models/store';
 
       .product-name {
         display: -webkit-box;
-        min-height: 0;
+        min-height: 2.52rem;
         overflow: hidden;
         color: #29221f;
         font-family: var(--font-sans);
@@ -318,7 +324,7 @@ import { Lang, Product } from '../models/store';
       }
 
       .price-row {
-        min-height: 0;
+        min-height: 1.35rem;
         padding: 0;
         justify-content: flex-start;
       }
@@ -343,10 +349,15 @@ import { Lang, Product } from '../models/store';
         }
 
         .product-meta { display: none; }
-        .product-name { font-size: 0.88rem; }
+        .product-name { min-height: 2.48rem; font-size: 0.88rem; }
         .product-description { display: none; }
         .price-row { width: auto; }
-        .quick-actions { gap: 0.5rem; margin-top: 0.18rem; }
+        .quick-actions {
+          grid-template-rows: 3.15rem 2.65rem;
+          gap: 0.5rem;
+          min-height: 6.3rem;
+          margin-top: 0.18rem;
+        }
         .colour-swatch { width: 1.7rem; height: 1.7rem; }
         .add-button { min-height: 2.65rem; font-size: 0.75rem; }
       }
