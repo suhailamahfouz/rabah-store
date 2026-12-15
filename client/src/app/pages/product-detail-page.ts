@@ -85,7 +85,8 @@ import { StoreService } from '../services/store.service';
               class="thumb-button"
               type="button"
               [class.selected]="selectedImage() === i"
-              (click)="openImage(i)"
+              [attr.aria-pressed]="selectedImage() === i"
+              (click)="selectImage(i)"
               [attr.aria-label]="(lang() === 'ar' ? 'عرض الصورة ' : 'Show image ') + (i + 1)"
             >
               <img [src]="image" [alt]="selectedProduct.name[lang()]" loading="lazy" />
@@ -401,6 +402,7 @@ import { StoreService } from '../services/store.service';
         gap: 0.65rem;
         overflow: auto;
         padding: 0.2rem;
+        scrollbar-width: thin;
       }
       .thumb-button {
         flex: 0 0 auto;
@@ -886,10 +888,34 @@ import { StoreService } from '../services/store.service';
           height: 2.25rem;
         }
         .thumbs {
+          display: flex;
+          width: 100%;
+          gap: 0.55rem;
+          overflow-x: auto;
+          padding: 0.15rem 0.1rem 0.45rem;
+          scrollbar-width: none;
+          scroll-snap-type: inline proximity;
+        }
+        .thumbs::-webkit-scrollbar {
           display: none;
         }
+        .thumb-button {
+          width: 3.85rem;
+          border-radius: 0.6rem;
+          scroll-snap-align: start;
+        }
+        .thumb-button.selected {
+          border-color: var(--brand-burgundy);
+          box-shadow: 0 0 0 1px var(--brand-burgundy);
+        }
         .gallery-navigation {
-          justify-content: center;
+          align-items: stretch;
+          flex-direction: column;
+          gap: 0.35rem;
+          margin-top: 0.75rem;
+        }
+        .image-count {
+          align-self: center;
         }
         h1 {
           font-size: clamp(2.2rem, 11vw, 3.35rem);

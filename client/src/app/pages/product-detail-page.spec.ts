@@ -91,7 +91,7 @@ describe('ProductDetailPageComponent general inventory', () => {
     expect(addToCartCall).toEqual(['product-1', 3]);
   });
 
-  it('opens any thumbnail, navigates images and removes ratings', () => {
+  it('selects thumbnails, opens the viewer from the main image, navigates images and removes ratings', () => {
     const fixture = TestBed.createComponent(ProductDetailPageComponent);
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
@@ -101,9 +101,12 @@ describe('ProductDetailPageComponent general inventory', () => {
     dialog.close = () => { opened = false; };
     (element.querySelectorAll('.thumbs button')[2] as HTMLButtonElement).click();
     fixture.detectChanges();
-    expect(opened).toBe(true);
+    expect(opened).toBe(false);
+    expect((element.querySelectorAll('.thumbs button')[2] as HTMLButtonElement).getAttribute('aria-pressed')).toBe('true');
     expect(element.querySelector('.main-image')?.getAttribute('src')).toBe('/third.jpg');
     expect(dialog.querySelector('img')?.getAttribute('src')).toBe('/third.jpg');
+    fixture.componentInstance.openImage(2);
+    expect(opened).toBe(true);
     fixture.componentInstance.stepImage(1);
     expect(fixture.componentInstance.selectedImage()).toBe(0);
     fixture.componentInstance.stepImage(-1);
