@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { ProductColor, productColorBackground } from '../data/product-colors';
 import { Lang, Product } from '../models/store';
 
 @Component({
@@ -43,15 +44,6 @@ import { Lang, Product } from '../models/store';
             ></path>
           </svg>
         </button>
-        <div class="quick-actions">
-          <button type="button" class="add-button" [disabled]="outOfStock" (click)="requestAddToCart()">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M5 8h14l1 12H4L5 8Z"></path>
-              <path d="M9 9V6a3 3 0 0 1 6 0v3"></path>
-            </svg>
-            {{ outOfStock ? (lang === 'ar' ? 'نفد المخزون' : 'Out of stock') : product.colorOptions?.length ? (lang === 'ar' ? 'اختاري اللون' : 'Choose colour') : (lang === 'ar' ? 'أضف إلى السلة' : 'Add to bag') }}
-          </button>
-        </div>
       </div>
       <div class="product-copy">
         <div class="product-meta">
@@ -65,6 +57,30 @@ import { Lang, Product } from '../models/store';
           <span class="original-price" *ngIf="product.originalPrice"
             >{{ product.originalPrice }} {{ currency }}</span
           >
+        </div>
+        <div class="quick-actions">
+          <div class="card-colours" *ngIf="product.colorOptions?.length" role="group" [attr.aria-label]="lang === 'ar' ? 'اختاري اللون' : 'Choose colour'">
+            <span class="colour-label">{{ lang === 'ar' ? 'اللون' : 'Colour' }}</span>
+            <div class="colour-options">
+              <button
+                *ngFor="let colour of product.colorOptions"
+                type="button"
+                class="colour-choice"
+                [class.selected]="selectedColor === colour.hex"
+                [style.background]="colourBackground(colour)"
+                [attr.aria-label]="colour.name[lang]"
+                [attr.aria-pressed]="selectedColor === colour.hex"
+                (click)="selectColor(colour.hex)"
+              ></button>
+            </div>
+          </div>
+          <button type="button" class="add-button" [disabled]="outOfStock || (!!product.colorOptions?.length && !selectedColor)" (click)="requestAddToCart()">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 8h14l1 12H4L5 8Z"></path>
+              <path d="M9 9V6a3 3 0 0 1 6 0v3"></path>
+            </svg>
+            {{ outOfStock ? (lang === 'ar' ? 'نفد المخزون' : 'Out of stock') : (product.colorOptions?.length && !selectedColor ? (lang === 'ar' ? 'اختاري اللون أولًا' : 'Choose a colour') : (lang === 'ar' ? 'أضف إلى السلة' : 'Add to bag')) }}
+          </button>
         </div>
         <p class="product-description">{{ product.shortDescription[lang] }}</p>
       </div>
@@ -155,37 +171,70 @@ import { Lang, Product } from '../models/store';
       }
 
       .quick-actions {
-        position: absolute;
-        right: 0;
-        bottom: 0;
-        left: 0;
-        opacity: 0;
-        transform: translateY(0.5rem);
-        transition:
-          opacity 180ms ease,
-          transform 180ms ease;
+        display: grid;
+        gap: 0.55rem;
+        margin-top: 0.35rem;
       }
 
-      .product-visual:hover .quick-actions,
-      .product-visual:focus-within .quick-actions {
-        opacity: 1;
-        transform: translateY(0);
+      .card-colours {
+        display: grid;
+        gap: 0.35rem;
+      }
+
+      .colour-label {
+        color: #82776e;
+        font-size: 0.63rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .colour-options {
+        display: flex;
+        gap: 0.45rem;
+        min-width: 0;
+        overflow-x: auto;
+        padding: 0.1rem;
+        scrollbar-width: none;
+      }
+
+      .colour-options::-webkit-scrollbar { display: none; }
+
+      .colour-choice {
+        flex: 0 0 auto;
+        width: 2.25rem;
+        height: 2.25rem;
+        padding: 0;
+        border: 2px solid #f8f4ee;
+        border-radius: 50%;
+        box-shadow: 0 0 0 1px #cfc2b6;
+        cursor: pointer;
+      }
+
+      .colour-choice.selected {
+        box-shadow: 0 0 0 2px var(--brand-burgundy);
+      }
+
+      .colour-choice:focus-visible {
+        outline: 2px solid var(--brand-burgundy);
+        outline-offset: 3px;
       }
 
       .add-button {
         display: flex;
         width: 100%;
-        min-height: 2.8rem;
+        min-height: 2.75rem;
         align-items: center;
         justify-content: center;
         gap: 0.55rem;
         border: 0;
-        background: rgba(100, 27, 46, 0.95);
+        border-radius: 0.35rem;
+        background: var(--brand-burgundy);
         color: #faf7f1;
         cursor: pointer;
         font: inherit;
-        font-size: 0.74rem;
-        letter-spacing: 0.03em;
+        font-size: 0.78rem;
+        font-weight: 700;
       }
 
       .add-button:hover {
@@ -265,12 +314,8 @@ import { Lang, Product } from '../models/store';
       }
 
       @media (max-width: 760px) {
-        .quick-actions {
-          display: none;
-        }
-
         .product-copy {
-          gap: 0.28rem;
+          gap: 0.38rem;
           padding-top: 0.65rem;
         }
 
@@ -278,11 +323,13 @@ import { Lang, Product } from '../models/store';
         .product-name { font-size: 0.88rem; }
         .product-description { display: none; }
         .price-row { width: auto; }
+        .quick-actions { gap: 0.5rem; margin-top: 0.18rem; }
+        .colour-choice { width: 2rem; height: 2rem; }
+        .add-button { min-height: 2.65rem; font-size: 0.75rem; }
       }
 
       @media (prefers-reduced-motion: reduce) {
         .image-link img,
-        .quick-actions,
         .product-name {
           transition: none;
         }
@@ -290,18 +337,27 @@ import { Lang, Product } from '../models/store';
     `,
   ],
 })
-export class ProductCardComponent {
+export class ProductCardComponent implements OnChanges {
   @Input({ required: true }) product!: Product;
   @Input() lang: Lang = 'ar';
   @Input() currency = 'EGP';
   @Input() categoryLabel = '';
   @Input() wishlisted = false;
   @Output() wishlistToggle = new EventEmitter<string>();
-  @Output() addToCart = new EventEmitter<string>();
+  @Output() addToCart = new EventEmitter<{ productId: string; color?: string }>();
+  selectedColor = '';
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['product']) this.selectedColor = '';
+  }
 
   get outOfStock(): boolean { return !(this.product.stock > 0); }
+  selectColor(color: string): void { this.selectedColor = color; }
+  colourBackground(color: ProductColor): string { return productColorBackground(color); }
   requestAddToCart(): void {
-    if (!this.outOfStock) this.addToCart.emit(this.product.id);
+    if (!this.outOfStock && (!this.product.colorOptions?.length || this.selectedColor)) {
+      this.addToCart.emit({ productId: this.product.id, color: this.selectedColor || undefined });
+    }
   }
 
   get discountPercent(): number {

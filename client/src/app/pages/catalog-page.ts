@@ -201,10 +201,8 @@ export class CatalogPageComponent {
     this.store.toggleWishlist(productId);
   }
 
-  addToCart(productId: string): void {
-    const product = this.store.getProductById(productId);
-    if (product?.colorOptions?.length) { void this.router.navigate(['/product', product.slug]); return; }
-    this.store.addToCart(productId);
+  addToCart(selection: { productId: string; color?: string }): void {
+    this.store.addToCart(selection.productId, 1, selection.color);
   }
 
   isWishlisted(productId: string): boolean {
