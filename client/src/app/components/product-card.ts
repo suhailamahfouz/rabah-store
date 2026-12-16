@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ProductColor, productColorBackground } from '../data/product-colors';
+import { ProductColor } from '../data/product-colors';
 import { Lang, Product } from '../models/store';
 
 @Component({
@@ -65,7 +65,10 @@ import { Lang, Product } from '../models/store';
         </div>
         <div class="quick-actions">
           <div class="card-colours" *ngIf="product.colorOptions?.length" role="group" [attr.aria-label]="lang === 'ar' ? 'اختاري اللون' : 'Choose colour'">
-            <span class="colour-label">{{ lang === 'ar' ? 'اللون' : 'Colour' }}</span>
+            <span class="colour-label">
+              {{ lang === 'ar' ? 'اللون' : 'Colour' }}:
+              <strong>{{ selectedColour?.name?.[lang] || (lang === 'ar' ? 'اختاري اللون' : 'Choose a colour') }}</strong>
+            </span>
             <div class="colour-options">
               <button
                 *ngFor="let colour of product.colorOptions"
@@ -74,8 +77,17 @@ import { Lang, Product } from '../models/store';
                 [class.selected]="selectedColor === colour.hex"
                 [attr.aria-label]="colour.name[lang]"
                 [attr.aria-pressed]="selectedColor === colour.hex"
+                [title]="colour.name[lang]"
                 (click)="selectColor(colour.hex)"
-              ><span class="colour-swatch" [style.background]="colourBackground(colour)"></span></button>
+              >
+                <img
+                  *ngIf="thumbnailImage(colour) as image; else missingThumbnail"
+                  [src]="image"
+                  [alt]="product.name[lang] + ' — ' + colour.name[lang]"
+                  loading="lazy"
+                />
+                <ng-template #missingThumbnail><span class="thumbnail-fallback">{{ colour.name[lang] }}</span></ng-template>
+              </button>
             </div>
           </div>
           <button type="button" class="add-button" [disabled]="outOfStock || (!!product.colorOptions?.length && !selectedColor)" (click)="requestAddToCart()">
@@ -208,6 +220,13 @@ import { Lang, Product } from '../models/store';
         text-transform: uppercase;
       }
 
+      .colour-label strong {
+        color: #574b44;
+        font-weight: 800;
+        letter-spacing: 0;
+        text-transform: none;
+      }
+
       .colour-options {
         display: flex;
         gap: 0.2rem;
@@ -223,25 +242,39 @@ import { Lang, Product } from '../models/store';
         display: grid;
         flex: 0 0 auto;
         place-items: center;
-        width: 2.1rem;
-        height: 2.1rem;
+        width: 2.2rem;
+        height: 2.2rem;
         padding: 0;
-        border: 0;
-        background: transparent;
+        overflow: hidden;
+        border: 1px solid #ddd4ca;
+        border-radius: 0.25rem;
+        background: #f4f0eb;
         cursor: pointer;
       }
 
-      .colour-swatch {
+      .colour-choice img {
         display: block;
-        width: 1.85rem;
-        height: 1.85rem;
-        border: 2px solid #f8f4ee;
-        border-radius: 50%;
-        box-shadow: 0 0 0 1px #cfc2b6;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
       }
 
-      .colour-choice.selected .colour-swatch {
-        box-shadow: 0 0 0 2px var(--brand-burgundy);
+      .thumbnail-fallback {
+        display: -webkit-box;
+        max-width: 100%;
+        overflow: hidden;
+        color: #574b44;
+        font-size: 0.55rem;
+        font-weight: 700;
+        line-height: 1.2;
+        text-align: center;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+      }
+
+      .colour-choice.selected {
+        border-color: var(--brand-burgundy);
+        box-shadow: 0 0 0 1px var(--brand-burgundy);
       }
 
       .colour-choice:focus-visible {
@@ -358,7 +391,7 @@ import { Lang, Product } from '../models/store';
           min-height: 6.3rem;
           margin-top: 0.18rem;
         }
-        .colour-swatch { width: 1.7rem; height: 1.7rem; }
+        .colour-choice { width: 2.05rem; height: 2.05rem; }
         .add-button { min-height: 2.65rem; font-size: 0.75rem; }
       }
 
@@ -401,6 +434,13 @@ export class ProductCardComponent implements OnChanges {
     const selectedColor = this.product.colorOptions?.find((color) => color.hex === this.selectedColor);
     return selectedColor ? `${this.product.name[this.lang]} — ${selectedColor.name[this.lang]}` : this.product.name[this.lang];
   }
+  get selectedColour(): ProductColor | undefined {
+    return this.product.colorOptions?.find((color) => color.hex === this.selectedColor);
+  }
+  thumbnailImage(color: ProductColor): string | undefined {
+    const colorIndex = this.product.colorOptions?.findIndex((option) => option.hex === color.hex) ?? -1;
+    return colorIndex >= 0 ? this.product.images[colorIndex] : undefined;
+  }
   selectColor(color: string): void {
     if (this.selectedColor === color) return;
     this.selectedColor = color;
@@ -411,7 +451,6 @@ export class ProductCardComponent implements OnChanges {
       this.imageSwapTimer = setTimeout(() => this.imageSwap = false, 260);
     });
   }
-  colourBackground(color: ProductColor): string { return productColorBackground(color); }
   requestAddToCart(): void {
     if (!this.outOfStock && (!this.product.colorOptions?.length || this.selectedColor)) {
       this.addToCart.emit({ productId: this.product.id, color: this.selectedColor || undefined });
